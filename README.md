@@ -1,1 +1,52 @@
-# iBridge-Studio
+# iBridge Studio 5.2 pre Windows
+
+## Popidu a čas medzi krokmi
+
+V Postupoch vyber iPhone, zvoľ Kliknúť na Popidu a stlač Pridať krok. Ikona musí byť na ploche s viditeľným názvom Popidu. Program ju hľadá na konkrétnom iPhone a pred dotykom ju overí ešte raz. Pri nejasnom výsledku postup zastaví. Krok vykoná jeden dotyk. Výsledok skratky nekontroluje.
+
+Pri každom kroku, za ktorým nasleduje ďalší, vyber čas vpravo. Hneď znamená bez pridanej pauzy po dokončení kroku. Po 5 s a Po 10 s počkajú zvolený čas. K dispozícii sú aj ďalšie intervaly. Čakanie sa presúva spolu s krokom a uloží sa cez Uložiť alebo Uložiť ako nový. Pri poslednom kroku ani pri teste jediného kroku sa neuplatní. Staršie postupy predvolene pokračujú hneď. Zastavenie preruší aj odpočet.
+
+## Plynulejšie ovládanie
+
+Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.2. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
+
+V hlavnom menu sú Postupy, Médiá, Filza a Nastavenia. Kombinovanú akciu nájdeš v Médiách. Pred jej spustením vyber na dashboarde telefóny aj ich postupy.
+
+## Prvé spustenie
+
+1. Zavri staré Studio a Chain. Spusť iBridgeStudio5.exe. Pri prvom pripojení Studio 5 preberie podporované nastavenia pre daný telefón zo staršieho priečinka iBridgeStudio3. Pôvodné súbory ostanú zachované a importované časovače budú vypnuté.
+2. Pripoj odomknuté iPhony dátovým káblom, potvrď dôveru počítaču a zapni TrollVNC. Program zobrazuje živé obrazovky. Ak treba, zadaj heslo VNC v Nastaveniach a obnov USB.
+3. Na plochu každého telefónu daj samostatné ikony Doritos Legacy a Instagram. Pri importe médií potrebuješ aj iBridge Photos a povolenie pridávať do Fotiek. Pracuj s telefónmi na výšku. V Instagrame sa prihlás ručne.
+
+## Uloženie a spustenie
+
+1. Stlač ceruzku na paneli telefónu alebo vyber Postupy. Skontroluj názov telefónu vľavo hore. V Doritos Legacy otvor Containers a v editore klikni na Načítať z iPhonu. Zoznam pochádza z obrazovky tohto iPhonu. Ak sa názvy zmenia, obnov ho znova.
+2. Vyber kontajner pre šablónu a klikni na Použiť šablónu Reels. Poradie je Doritos Legacy → vybraný kontajner → Domov → Instagram → Reels. Pridaj vlastné kroky alebo uprav ich parametre. Poradie zmeníš potiahnutím čísla alebo šípkami. Trojuholník pri kroku ho vykoná na telefóne.
+3. Zadaj názov a klikni na Uložiť. Pri ďalšom variante zmeň kontajner **priamo v kroku 02** a klikni na Uložiť ako nový. Pole kontajner pre šablónu slúži na zostavenie šablóny. Každý iPhone má vlastné uložené postupy.
+4. Pre každý iPhone najprv otvor domovskú kartu Instagramu. Cez Nastaviť Reels označ stred ikony v spodnej lište. Ručne prejdi na Reels, spusti kalibráciu druhýkrát, zaškrtni voľbu aktívnej ikony a označ ju. Zopakuj po zmene rozloženia alebo vzhľadu Instagramu.
+5. Na dashboarde vyber pod každým telefónom jeho postup. Tlačidlo ▶ spúšťa jeden. Spustiť vybrané spúšťa označené postupy paralelne bez súborov. Po dokončení ovládaš telefóny ručne. Program v Reels sám neposúva videá.
+6. Zastaviť všetky alebo Esc zastaví postupy a ďalšie prenosy. Práve odosielaný súbor môže ešte dobehnúť. Pri nejasnom výsledku skontroluj obrazovku. Opakovanie chybného kroku vykoná len jeden krok a potom ti vráti ovládanie.
+
+## Fotky a videá
+
+- Otvor Médiá, pridaj súbory, presuň ich myšou alebo vlož cez Ctrl+V. Klikni na políčka v stĺpcoch telefónov. Rozdeliť rovnomerne rozloží súbory medzi dostupné zariadenia. Všetkým priradí súbory všetkým. Skontroluj maticu pred odoslaním.
+- **Iba súbory** odošleš cez Odoslať médiá. **Súbory a následný postup** spustíš cez Odoslať a spustiť postupy v hornej časti okna Médiá. Zvoľ postup pre každý označený iPhone a skontroluj súhrn. Telefón bez priradených súborov začne rovno svoj postup. Pri chybe prenosu na jednom telefóne ostatné pokračujú.
+- Pri neistom potvrdení skontroluj Fotky pred opätovným zaradením. Opakovať chyby vynechá už potvrdené aj neisté uloženia. Priradenie súborov a stav prenosu platia v otvorenej relácii. Po reštarte skontroluj doručenie pred opätovným odoslaním.
+- Podporované sú JPG, JPEG, PNG, HEIC, MOV, MP4 a M4V do 2 147 483 647 bajtov. Dostupnosť miniatúr závisí od kodekov Windows. Filza je samostatný prenos do súborov.
+
+## Panely a spoločné gestá
+
+Potiahni panel za hlavičku, rozmer zmeň v pravom dolnom rohu. Šípka otvorí samostatné okno. Jeho zatvorením sa vráti na dashboard. Mínus panel skryje a Pridať späť ho vráti. Mriežka zarovná viditeľné panely.
+
+Označ aspoň dva iPhony a zapni Spoločné gestá. Obraz si zachová vlastný pomer strán a poloha sa prepočíta z viditeľnej plochy bez čiernych okrajov. Nastavenia umožňujú upraviť odhad horného a dolného pásma pre každý telefón. Pred spoločným dotykom vizuálne skontroluj, že ovládacie prvky sú na zodpovedajúcich miestach. Rozdielne verzie aplikácií môžu mať odlišné rozloženie. Spustenie postupu vypína spoločné gestá.
+
+## Zostavenie a testy
+
+Nepodpísaná zostava pre Windows s .NET Framework 4.x, WPF, Windows Forms, Windows OCR, Apple USB a Python 3.12 s pymobiledevice3 v bežnej používateľskej inštalácii. Nastavenia sa ukladajú do %LOCALAPPDATA%/iBridgeStudio5. Pri prenose na iný počítač treba zabezpečiť tieto závislosti a dôveryhodné USB spojenie.
+
+V priečinku zdrojov spusti v PowerShelli ./build.ps1 a potom python test_all.py. Úplná sada potrebuje aj fyzické iPhony. Samostatné simulácie sú test_wall.py, test_routes.py a test_studio.py. Testovacie obrazce v náhľadoch pochádzajú zo simulátora. Kontroly na reálnych telefónoch čítajú USB identitu a živý obraz vrátane obnovenia a premiestnenia panelu. Nemenia účty ani neodosielajú médiá. Skutočné prepnutie účtu, navigáciu v konkrétnej verzii Instagramu, zhodu dotykov a prijatie videa do Fotiek treba overiť na zvolenom testovacom účte a súbore.
+
+
+## Meranie výkonu
+
+Po zostavení spusti v priečinku zdrojov python test_perf.py. Test otvorí dashboard s tromi lokálnymi simulátormi, odosiela zábery a zisťuje čas spracovania. Vyššiu snímkovú frekvenciu môžeš nastaviť v PowerShelli cez $env:IBRIDGE_TEST_FPS = 40. Hodnoty ui_frame_ms merajú čas od odoslania lokálnej snímky po priradenie do náhľadu. Meranie paint_ms používa udalosť vykresľovania. tap_ms meria čas od začiatku simulovaného kliknutia po prijatie udalosti lokálnym serverom. P95 znamená, že 95 % vzoriek sa zmestilo do uvedeného času. Výsledky závisia od výkonu počítača a záťaže. Nie je v nich zahrnutá odozva fyzického iPhonu, USB ani monitora.
