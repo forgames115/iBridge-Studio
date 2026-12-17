@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -153,7 +153,7 @@ asyncio.run(asyncio.wait_for(run(),25))");
             DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
             DragDrop+=(s,e)=>{host.Studio().AddMedia((string[])e.Data.GetData(DataFormats.FileDrop));};
             KeyDown+=async(s,e)=>{
-                if(e.KeyCode==Keys.Escape){host.Human(this);return;}
+                if(e.KeyCode==Keys.Escape){host.CancelTouches();host.Human(this);return;}
                 if(!e.Control||e.KeyCode!=Keys.V)return;
                 e.Handled=true;e.SuppressKeyPress=true;host.Human(this);
                 try{

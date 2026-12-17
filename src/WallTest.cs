@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -198,6 +198,7 @@ partial class MultiBridge {
                 m.group.Checked=true;b.P.MockMotion(false);
                 m.calibrated=true;original.MockMotion(true);
                 await Task.Delay(450);
+                await m.phones.Single(p=>p.id==3).MockDelay();
                 m.group.Checked=false;
                 m.Studio().LibraryTests();
                 EditorSmoke(a.D.Identity);

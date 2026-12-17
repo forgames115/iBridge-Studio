@@ -123,6 +123,7 @@ partial class MultiBridge : Form {
             box.Resize+=(s,e)=>ResizePreview();ResizePreview();
         }
         internal async void Navigate(int action){
+            host.ClearScrolls();
             if(!ready||closed||held!=null)return;
             var targets=host.Targets(this);
             if(targets.Any(p=>p.navigating||p.held!=null))return;
@@ -575,6 +576,7 @@ asyncio.run(send())");
         list.FormattingEnabled=true;
         list.ItemCheck+=(o,e)=>{if(e.CurrentValue!=e.NewValue)group.Checked=false;};
         group.CheckedChanged+=(o,e)=>{
+            ClearScrolls();
             foreach(var p in phones.ToArray())p.Release();
             group.ForeColor=group.Checked?accent:Color.White;
             Note(group.Checked?"Spoločné gestá sú zapnuté pre označené zariadenia. Skontroluj rozloženie displejov.":"Každé okno ovláda iba svoj iPhone.");

@@ -69,7 +69,7 @@ partial class MultiBridge {
             var s=held;
             if(s==null)return;
             if(!closed&&ready&&!navigating)FlushMousePress(s);
-            if(held==s)Release();
+            if(held==s){FinishScroll(s);Release();}
         }
         internal static void MouseTouchTests(Action<bool> check){
             var v=new TouchVariation(32);var size=new Size(1172,2536);

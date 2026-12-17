@@ -1,4 +1,10 @@
-# iBridge Studio 5.6 pre Windows
+﻿# iBridge Studio 5.8 pre Windows
+
+## Odstup ručných posunov na Reels
+
+V Nastaveniach otvor Reels · Odstup posunov a zapni možnosť posúvať ostatné iPhony s odstupom. Pre náhodný odstup zapni pri konkrétnom iPhone Náhodne a nastav Od a Do v sekundách (napríklad 3 a 5). Pri každom ručnom posune sa čas vyberie znova, nezávisle pre každý cieľ. Rovnaké hranice znamenajú pevný čas. Pre režim Poradie vypni Náhodne. Každému pripojenému telefónu zadaj 1 až 16 hodnôt v sekundách od 0 do 30. Použi bodkočiarku medzi časmi, napríklad 1; 2; 1,5. Hodnoty sa opakujú v zadanom poradí. Ulož ich a na dashboarde zapni Spoločné gestá. Predvolene je odstup vypnutý.
+
+Na vybraných telefónoch otvor verejnú kartu Reels v tmavom režime. Telefón pod myšou reaguje okamžite. Na ostatných sa odstup uplatní pri koliesku alebo zvislom ťahu v strede videa do dvoch sekúnd. Ťah sa prehrá až po uvoľnení myši. Rýchle posuny čakajú v poradí. Pri veľkom sklze sa zostávajúce gestá zahodia. Esc alebo vypnutie spoločných gest ich zruší. Rozpoznávanie závisí od vzhľadu spodnej lišty. Mimo rozpoznanej karty na zdroji zostáva bežné spoločné ovládanie.
 
 ## Plánovač vedľa Postupov
 
@@ -22,7 +28,7 @@ Pri každom kroku, za ktorým nasleduje ďalší, vyber čas vpravo. Hneď zname
 
 ## Plynulejšie ovládanie
 
-Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.6. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
+Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.8. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
 
 V hlavnom menu sú Postupy, Médiá, Filza a Nastavenia. Kombinovanú akciu nájdeš v Médiách. Pred jej spustením vyber na dashboarde telefóny aj ich postupy.
 
@@ -64,3 +70,4 @@ V priečinku zdrojov spusti v PowerShelli ./build.ps1 a potom python test_all.py
 ## Meranie výkonu
 
 Po zostavení spusti v priečinku zdrojov python test_perf.py. Test otvorí dashboard s tromi lokálnymi simulátormi, odosiela zábery a zisťuje čas spracovania. Vyššiu snímkovú frekvenciu môžeš nastaviť v PowerShelli cez $env:IBRIDGE_TEST_FPS = 40. Hodnoty ui_frame_ms merajú čas od odoslania lokálnej snímky po priradenie do náhľadu. Meranie paint_ms používa udalosť vykresľovania. tap_ms meria čas od začiatku simulovaného kliknutia po prijatie udalosti lokálnym serverom. P95 znamená, že 95 % vzoriek sa zmestilo do uvedeného času. Výsledky závisia od výkonu počítača a záťaže. Nie je v nich zahrnutá odozva fyzického iPhonu, USB ani monitora.
+

@@ -1,4 +1,4 @@
-"""Loopback-only dashboard regression. Run python test_wall.py beside the built exe."""
+﻿"""Loopback-only dashboard regression. Run python test_wall.py beside the built exe."""
 from pathlib import Path
 import plistlib
 import socket
@@ -7,6 +7,7 @@ import struct
 import subprocess
 import threading
 import traceback
+import time
 import zlib
 
 
@@ -30,6 +31,11 @@ def check_taps(events):
         top,bot={1:(64/736,49/736),2:(64/667,49/667),3:(91/844,83/844)}[device]
         for target in [top,1-bot]:
             expected += [(1,.5,target),(0,.5,target)]
+        expected += [(16,.5,.5),(0,.5,.5)]
+        if device==3: expected += [(16,.5,.5),(0,.5,.5)]
+        expected += [(1,.5,.5),(1,.5,.3),(0,.5,.3)]
+        if device==3: expected += [(16,.5,.5),(0,.5,.5)]
+        expected += [(16,.5,.5),(0,.5,.5)]
         check(len(points)==len(expected), f"USB {device}: expected {expected}, raw events {events}")
         for (mask,x,y),(action,u,v) in zip(points,expected):
             check(mask==action and abs(x/(width-1)-u)<.008 and abs(y/(height-1)-v)<.008,
@@ -68,6 +74,7 @@ def chart(device,w,h):
 
 class WallServer(ThreadingTCPServer):
     def __init__(self):
+        self.stamps = {device: [] for device in DISPLAYS}
         self.events = {device: [] for device in DISPLAYS}
         self.frames = {device: 0 for device in DISPLAYS}
         self.errors = []
@@ -137,6 +144,7 @@ class WallConnection(StreamRequestHandler):
             if not msg:
                 return
             if msg == b"\x05":
+                self.server.stamps[device].append(time.monotonic())
                 self.server.events[device].append(struct.unpack(">BHH", self.read(5)))
                 continue
             check(msg == b"\x03", f"Unexpected RFB packet {msg!r}")
@@ -171,6 +179,10 @@ def main():
     check(result.returncode == 0, f"Wall exited {result.returncode}, events {server.events}, "
           f"frames {server.frames}, errors {server.errors}")
     server.verify()
+    stamps=server.stamps
+    for target,lag in [(2,.25),(1,.5)]:
+        check(lag-.08 < stamps[target][-7]-stamps[3][-11] < lag+.4, 'Delayed wheel timing')
+        check(abs(stamps[target][-2]-stamps[3][-2]) < .2, 'Non-Reels wheel timing')
     print("PASS: three live mock streams, grouped center taps, isolated USB 2 tap, drag, scroll, calibrated boundaries and release")
 
 

@@ -33,6 +33,7 @@ partial class MultiBridge {
         return DefaultInsets(known.TryGetValue(id,out d)?d.Model:null);
     }
     internal void CancelTouches(){
+        ClearScrolls();
         foreach(var p in phones.ToArray())p.Release();
     }
 
@@ -81,10 +82,10 @@ partial class MultiBridge {
             public Size Native;
             public double[] Insets;
             public byte[] Last;
-            public int Packets;
+            public int Packets;public List<Sample> Path;
         }
         sealed class DragSession {
-            public Phone Origin;
+            public Phone Origin;public long Begin;public bool Buffer;
             public Rectangle Bounds;
             public Endpoint[] Peers;
             public double[] Source;
@@ -127,6 +128,8 @@ partial class MultiBridge {
             foreach(var t in targets)if(!t.ready||t.closed||t.held!=null||t.navigating||
                 t.w<2||t.h<2||(t.w>t.h)!=(w>h))return;
             bool remap=host.calibrated&&h>w&&targets.Count>1;
+            bool spaced=host.stagger&&targets.Count>1&&OnReels();
+            if(!spaced||scrolls.Count>0)host.ClearScrolls();
             if(wheel){
                 int count=WheelNotches(e.Delta,ref wheelRemainder);
                 if(count==0)return;
@@ -134,11 +137,21 @@ partial class MultiBridge {
                     Send(ReelWheel(scrollVariation,count,point,new Size(w,h)));
                     return;
                 }
+                long begin=timeline.ElapsedMilliseconds;
                 var from=remap?host.GetInsets(id):null;
                 foreach(var t in targets){
                     var target=remap&&t!=this?host.GetInsets(t.id):null;
                     var at=NativePoint(point,new Size(t.w,t.h),from,target);
-                    t.Send(WheelPacket(count,at));
+                    var packet=WheelPacket(count,at);
+                    if(spaced&&t!=this){
+                        if(!t.OnReels()){t.ClearScroll();continue;}
+                        var delay=t.NextInterval();
+                        if(delay>0||t.scrolls.Count>0){
+                            t.QueueScroll(new PendingScroll{Source=this,Native=new Size(t.w,t.h),Due=begin+delay,Wheel=packet});
+                            continue;
+                        }
+                    }
+                    t.Send(packet);
                 }
                 return;
             }
@@ -150,7 +163,16 @@ partial class MultiBridge {
                 var d=scrollVariation.Offset("drag",6,w);
                 s.Start=point;s.BendBy=new PointF(d.X/w,d.Y/h);
             }
-            foreach(var peer in s.Peers)peer.Target.held=s;
+            s.Buffer=spaced&&s.Button==1&&point.X>.12&&point.X<.83&&point.Y>.14&&point.Y<.86;
+            if(!s.Buffer)host.ClearScrolls();
+            s.Begin=timeline.ElapsedMilliseconds;
+            foreach(var peer in s.Peers){
+                peer.Target.held=s;
+                if(s.Buffer&&peer.Target!=this){
+                    if(!peer.Target.OnReels()){peer.Path=new List<Sample>();peer.Target.ClearScroll();continue;}
+                    if(peer.Target.intervals.Any(i=>i>0)||peer.Target.scrolls.Count>0)peer.Path=new List<Sample>();
+                }
+            }
             box.Capture=true;
             // Creating or reparenting a host handle can synchronously trigger a resize.
             if(held!=s){if(box.Capture)box.Capture=false;return;}
@@ -193,6 +215,13 @@ partial class MultiBridge {
                 t.Native.Height!=t.Target.h){Release();return;}
             foreach(var peer in s.Peers){
                 var point=NativePoint(p,peer.Native,s.Source,peer.Insets);
+                if(peer.Path!=null){
+                    int elapsed=(int)(timeline.ElapsedMilliseconds-s.Begin);
+                    var samples=peer.Path;
+                    if(samples.Count>1&&elapsed-samples.Last().Time<12)samples.RemoveAt(samples.Count-1);
+                    if(elapsed<=2000)samples.Add(new Sample{At=point,Time=samples.Count==0?0:elapsed});
+                    continue;
+                }
                 byte[] data;
                 lock(peer.Target.commands)data=NextMotion(peer.Target.commands,peer,s.Button,point);
                 if(data!=null)peer.Target.Send(data);else if(s.Button==1)peer.Target.ShowRing(point,true);
@@ -212,11 +241,11 @@ partial class MultiBridge {
         }
         void EndTouchOnStreamChange(){
             if(!closed&&IsHandleCreated){
-                try{BeginInvoke((Action)Release);}catch(InvalidOperationException){}
+                try{BeginInvoke((Action)(()=>{host.ClearScrolls();Release();}));}catch(InvalidOperationException){}
             }
         }
         internal static void GestureQueueTests(Action<bool> check){
-            RingTests(check);
+            RingTests(check);DelayTests(check);
             var queue=new Queue<byte[]>();
             var peer=new Endpoint();
             for(int x=0;x<10000;x++){
