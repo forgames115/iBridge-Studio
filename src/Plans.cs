@@ -12,16 +12,20 @@ partial class MultiBridge {
     public class Step {
         public string Op="",Target="";
         public int Seconds,AfterSeconds;
-        public override string ToString(){return (Op=="Kontajner"?Op+"   ·   "+Target:Op=="Čakať"?Op+"   "+Seconds+" s":Op)+(AfterSeconds>0?"  ·  +"+AfterSeconds+" s":"");}
+        public MovieOptions Movie;
+        internal Step CloneStep(){var clone=(Step)MemberwiseClone();if(Movie!=null)clone.Movie=Movie.Copy();return clone;}
+        public override string ToString(){return (Movie!=null&&Op==commands[9]?Op+"   "+Movie.Minutes+" min":Op=="Kontajner"?Op+"   ·   "+Target:Op=="Čakať"?Op+"   "+Seconds+" s":Op)+(AfterSeconds>0?"  ·  +"+AfterSeconds+" s":"");}
     }
     public class Plan {
         public string Id="",Name="",State="Uložené";
         public List<Step> Steps=new List<Step>();
         public long Due;
-        public bool Daily,Armed;
+        public bool Daily,Armed,Chime;
+        public string[] ScheduledFiles=new string[0];
+        public long BaseDue;public int RandomMinutes;
         public override string ToString(){return (Armed?new DateTime(Due).ToString("dd.MM HH:mm")+"   ":"")+Name;}
     }
-    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu"};
+    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels"};
     bool manual,executing,loading,fault;
     Label progress;
     TextBox title=new TextBox();
@@ -51,7 +55,7 @@ partial class MultiBridge {
         L("Názov",x,103,64,25,10,Color.Silver);Put(title,553,99,269,29);title.MaxLength=120;
         Put(steps,x,139,342,150);
         foreach(Control c in new Control[]{title,steps,op,saved,seconds}){c.BackColor=field;c.ForeColor=Color.White;}
-        op.Items.AddRange(commands);Put(op,x,300,172,29);Put(seconds,659,300,65,28);
+        op.Items.AddRange(Commands);Put(op,x,300,172,29);Put(seconds,659,300,65,28);
         op.SelectedIndexChanged+=(s,e)=>seconds.Enabled=op.SelectedIndex==3;op.SelectedIndex=0;op.DropDownWidth=230;
         ActionButton("Pridať",731,296,91,AddStep,true);
         ActionButton("Hore",x,340,65,()=>MoveStep(-1));
@@ -73,6 +77,9 @@ partial class MultiBridge {
             if(File.Exists(PlanFile))plans=json.Deserialize<List<Plan>>(File.ReadAllText(PlanFile));
             if(plans==null||plans.Any(p=>p==null||p.Steps==null||p.Steps.Any(s=>s==null)))throw new IOException();
             bool changed=NormalizeIds();
+            foreach(var interrupted in plans.Where(x=>x.State=="Spustené")){
+                interrupted.State="Prerušené pri ukončení";changed=true;
+            }
             foreach(var p in plans)if(p.Due<DateTimePicker.MinimumDateTime.Ticks||p.Due>DateTimePicker.MaximumDateTime.Ticks){
                 changed=true;p.Armed=false;p.Due=DateTime.Now.AddMinutes(10).Ticks;
             }
@@ -100,7 +107,7 @@ partial class MultiBridge {
     string Pick(){var s=names.SelectedItem as string;if(String.IsNullOrEmpty(s))throw new IOException("Najprv vyber kontajner vľavo.");return s;}
     void AddStep(){
         var s=new Step{Op=(string)op.SelectedItem};
-        if(s.Op==commands[1])s.Target=Pick();if(s.Op==commands[3])s.Seconds=(int)seconds.Value;
+        if(s.Op==commands[9])s.Movie=new MovieOptions();if(s.Op==commands[1])s.Target=Pick();if(s.Op==commands[3])s.Seconds=(int)seconds.Value;
         steps.SelectedIndex=steps.Items.Add(s);progress.Text="Krok pridaný. Poradie upravíš cez Hore a Dole.";
     }
     void Template(){
@@ -113,6 +120,10 @@ partial class MultiBridge {
     void MoveStep(int d){int i=steps.SelectedIndex,j=i+d;if(i<0||j<0||j>=steps.Items.Count)return;var s=steps.Items[i];steps.Items.RemoveAt(i);steps.Items.Insert(j,s);steps.SelectedIndex=j;}
     static void Validate(Plan p){
         if(String.IsNullOrWhiteSpace(p.Name)||p.Steps.Count<1||p.Steps.Count>50)throw new IOException("Zadaj názov a 1 až 50 krokov.");
+        foreach(var movie in p.Steps.Where(x=>x!=null&&x.Op==commands[9])){
+            if(movie.Movie==null)throw new IOException("Chýba nastavenie sledovania Reels.");
+            movie.Movie.Validate();
+        }
         foreach(var s in p.Steps)if(s==null||s.AfterSeconds<0||s.AfterSeconds>3600||!commands.Contains(s.Op)||s.Op==commands[1]&&String.IsNullOrWhiteSpace(s.Target)||s.Op==commands[3]&&(s.Seconds<1||s.Seconds>3600))throw new IOException("Neplatný krok.");
     }
     Plan Draft(){
@@ -133,16 +144,29 @@ partial class MultiBridge {
     static bool Claim(Plan p,DateTime now){
         if(!p.Armed||p.Due>now.Ticks)return false;
         DateTime time=new DateTime(p.Due);
-        if(p.Daily){var next=now.Date+time.TimeOfDay;p.Due=(next<=now?next.AddDays(1):next).Ticks;}else p.Armed=false;
+        if(p.Daily)AdvanceDaily(p,now);else p.Armed=false;
         if(now-time>TimeSpan.FromMinutes(2)){p.State="Zmeškané";return false;}
         p.State="Spustené";return true;
+    }
+    async void StartScheduled(Plan p){
+        try{
+            await Work(()=>ExecuteScheduled(p));
+        }catch(Exception e){
+            // A connection can fail before ExecuteScheduled gets a chance to set a status.
+            if(p.State=="Spustené"&&plans.Contains(p)){
+                p.State=e is OperationCanceledException?"Zastavené":"Chyba spojenia";
+                try{Persist();}catch(IOException saveError){Note(saveError.Message);return;}
+            }
+            Note(e is OperationCanceledException?"Zastavené. Skontroluj telefón.":e.Message);
+        }finally{ScheduleRevision++;}
     }
     void Tick(){
         if(testingRoot!=null||hub.running||hub.sending||fault||stop!=null||IsDisposed)return;
         var now=DateTime.Now;var p=plans.Where(x=>x.Armed&&x.Due<=now.Ticks).OrderBy(x=>x.Due).FirstOrDefault();if(p==null)return;
         try{
-            bool launch=Claim(p,now);Persist();RefreshPlans(saved.SelectedItem as Plan);
-            if(launch)Start(()=>Execute(p));else progress.Text=p.Name+" · "+p.State;
+            if(!host.known.Values.Any(d=>d.Id==meta.Id&&d.Identity==identity))return;
+            bool launch=Claim(p,now);Persist();ScheduleRevision++;RefreshPlans(saved.SelectedItem as Plan);
+            if(launch){if(p.Chime){try{System.Media.SystemSounds.Asterisk.Play();}catch(InvalidOperationException){}}StartScheduled(p);}else progress.Text=p.Name+" · "+p.State;
         }catch(Exception e){progress.Text=e.Message;}
     }
     void RunDraft(){var p=Draft();if(stop!=null)throw new IOException("Počkaj na dokončenie pripojenia.");Start(()=>Execute(p));}
@@ -178,7 +202,7 @@ partial class MultiBridge {
     async Task Execute(Plan p){
         executing=true;ResetFailure();int attempted=-1;
         try{
-            Validate(p);if(phone==null||!phone.ready)await Connect();await Identity();
+            Validate(p);CheckMovieDevice(p);if(phone==null||!phone.ready)await Connect();await Identity();
             for(int i=0;i<p.Steps.Count;i++){
                 attempted=i;Check();var s=p.Steps[i];progress.Text=p.Name+"   ·   "+(i+1)+" / "+p.Steps.Count+"\n"+s;
                 hub.StepStatus(identity,(i+1)+" / "+p.Steps.Count+" · "+s);
@@ -191,6 +215,11 @@ partial class MultiBridge {
                     case 2:await Instagram();break;
                     case 3:await Delay(s.Seconds*1000);break;
                     case 4:await ReturnHome();break;
+                    case 9:{
+                        var m=s.Movie;
+                        await WatchSaved(m.Minutes,m.Low,m.High,m.Burst,m.Percent,m.Explore,m.Longer);
+                        break;
+                    }
                     case 8:await Identity();await Open("popidu");break;
                     case 7:await Reels();break;case 5:await Gate();break;case 6:await Flight();break;
                 }
@@ -210,7 +239,8 @@ partial class MultiBridge {
         finally{executing=false;if(plans.Contains(p))Persist();}
     }
     internal static bool PlanTests(){
-        if(!RecoveryTests())return false;
+        ScheduledMediaTests();
+        TestMovieOptions();if(!RecoveryTests()||!ScheduleTests())return false;
         var probe=new Plan{Name="Popidu",Steps=new List<Step>{new Step{Op=commands[8],AfterSeconds=5},new Step{Op=commands[4]}}};
         var clone=CopyPlan(probe);Validate(clone);
         if(clone.Steps[0].AfterSeconds!=5||clone.Steps[0].Op!="Kliknúť na Popidu")return false;
@@ -230,3 +260,4 @@ partial class MultiBridge {
 }
 
 }
+

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -222,12 +222,12 @@ partial class MultiBridge : Form {
         internal Phone(MultiBridge parent,int number){
             host=parent;id=number;Text="USB "+id+"  •  pripájam";
             ClientSize=new Size(325,Math.Min(620,Screen.PrimaryScreen.WorkingArea.Height-95));
-            Controls.Add(box);AddNavigation();KeyPreview=true;EnablePaste();
+            Controls.Add(box);AddNavigation();KeyPreview=true;EnablePaste();InstallRing();
             box.MouseDown+=(o,e)=>StartTouch(e,false);
             box.MouseMove+=(o,e)=>MoveTouch(e.Location);
             box.Resize+=(o,e)=>Release();
             box.VisibleChanged+=(o,e)=>{if(!box.Visible)Release();};
-            box.MouseUp+=(o,e)=>Release();
+            box.MouseUp+=(o,e)=>MouseTouchUp();
             box.MouseCaptureChanged+=(o,e)=>{if(!box.Capture)Release();};
             Deactivate+=(o,e)=>Release();
             box.MouseWheel+=(o,e)=>StartTouch(e,true);
@@ -252,6 +252,7 @@ partial class MultiBridge : Form {
             // A desktop-size event temporarily clears ready. Release any drag on
             // that still-connected stream before accepting new pointer events.
             if(closed||(!ready&&!(packet.Length==6&&packet[0]==5&&packet[1]==0&&client!=null&&net!=null)))return;
+            ShowRingPacket(packet);
             lock(commands){
                 if(writerStopped)return;
                 if(commands.Count>250){client.Close();return;}

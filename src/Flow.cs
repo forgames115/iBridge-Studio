@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -47,7 +47,7 @@ partial class MultiBridge {
             if(!Busy)ResetFailure();
             if(p==null)throw new IOException("Chýba postup.");
             Validate(p);
-            if(p.Steps.Any(s=>s.Op==commands[7])&&!Calibrated)
+            CheckMovieDevice(p);if(p.Steps.Any(s=>s.Op==commands[7])&&!Calibrated)
                 throw new IOException(meta.Name+" • Nastav ikonu Reels v dolnej lište Instagramu.");
             var snapshot=CopyPlan(p);return Work(()=>Execute(snapshot));
         }

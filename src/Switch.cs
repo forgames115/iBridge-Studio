@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.Linq;
@@ -100,9 +100,9 @@ partial class MultiBridge {
         if(!all.Any(d=>d.Id==id&&d.Identity==identity))throw new IOException("Zmena USB. Obnov spojenie.");
         phone.highDetail=true;
     }
-    async Task Tap(float x,float y,int button=1,int settleMs=810){
+    async Task Tap(float x,float y,int button=1,int settleMs=810,int holdMs=82){
         Check();phone.Touch(button,x,y);
-        try{await Delay(82);}finally{if(phone.ready)phone.Touch(0,x,y);}
+        try{await Delay(holdMs);}finally{if(phone.ready)phone.Touch(0,x,y);}
         if(settleMs>0)await Delay(settleMs);
     }
     async Task Drag(float x,float y,float endX,float endY){
@@ -255,7 +255,7 @@ partial class MultiBridge {
             .GroupBy(l=>new {x=Math.Round(l.x,3),y=Math.Round(l.y,3)}).Select(g=>g.First()).ToArray();
     }
     static bool HomePage(Page p){
-        return !BlockedPage(p)&&!p.Doritos&&(p.Has("Filza")||p.Has("Dopamine")||p.Has("Doritos Legacy")||p.Has("iBridge Photos")||p.Has("Sileo")||p.Has("TrollStore")||p.Has("Stocks")&&p.Has("Fitness")&&p.Has("Shortcuts")||p.lines.Any(h=>h.y>.79f&&h.y<.89f&&Math.Abs(h.x-.5f)<.08f&&(Norm(h.s)=="qsearch"||Norm(h.s)=="search"||Norm(h.s)=="hľadať"))||p.Has("Settings")&&p.Has("Clock")&&p.Has("Photos")||p.Has("Safari")&&p.Has("Settings")||((p.Has("Search")||p.Has("Hľadať"))&&(p.Has("Instagram")||p.Has("Doritos")||p.Has("Popidu"))));
+        return !BlockedPage(p)&&!p.Doritos&&(p.Has("Fotky")&&p.Has("Kamera")&&p.Has("AppStore")&&(p.Has("Mapy")||p.Has("Hodiny"))||p.Has("Filza")||p.Has("Dopamine")||p.Has("Doritos Legacy")||p.Has("iBridge Photos")||p.Has("Sileo")||p.Has("TrollStore")||p.Has("Stocks")&&p.Has("Fitness")&&p.Has("Shortcuts")||p.lines.Any(h=>h.y>.79f&&h.y<.89f&&Math.Abs(h.x-.5f)<.08f&&(Norm(h.s)=="qsearch"||Norm(h.s)=="search"||Norm(h.s)=="hľadať"))||p.Has("Settings")&&p.Has("Clock")&&p.Has("Photos")||p.Has("Safari")&&p.Has("Settings")||((p.Has("Search")||p.Has("Hľadať"))&&(p.Has("Instagram")||p.Has("Doritos")||p.Has("Popidu"))));
     }
     async Task<Page> ReadTop(){
         await Identity();Note("Kontrolujem obraz Doritos Legacy…");
@@ -349,6 +349,7 @@ partial class MultiBridge {
     async Task Instagram(){
         Note("Otváram Instagram…");
         await Open("instagram");
+        if(IgModel(meta.Model))await ContinueInstagram();
         for(int i=0;i<4;i++){
             if(i>0)await Delay(520);
             var end=await ReadPage();
@@ -356,6 +357,7 @@ partial class MultiBridge {
             if(end.Doritos||BlockedPage(end)||HomePage(end))continue;
             bool signed=end.lines.Any(l=>Norm(l.s)=="instagram"&&l.y>.025f&&l.y<.21f)
                 ||end.Has("Your story")||end.Has("Váš príbeh")||end.Has("Tvoj príbeh");
+            if(!signed&&IgModel(meta.Model)){using(var frame=phone.Snapshot())signed=InstagramMouseBar(frame);}
             if(!signed&&Calibrated){
                 using(var b=phone.Snapshot())signed=await Task.Run(()=>HasReelsIcon(b));
                 Check();

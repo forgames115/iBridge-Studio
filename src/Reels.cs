@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -222,7 +222,7 @@ partial class MultiBridge {
                 if(previous!=null&&Math.Abs(previous.X-e.Mark.X)<.012&&Math.Abs(previous.Y-e.Mark.Y)<.012){
                     if(i>=7)break;
                     await Identity();
-                    sent=true;await Tap(e.Mark.X,e.Mark.Y);
+                    sent=true;await IgTap("watch",new PointF(e.Mark.X,e.Mark.Y));
                     Note("Overujem otvorenie Reels…");
                 }
                 previous=e.Mark;

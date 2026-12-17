@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -30,7 +30,7 @@ partial class MultiBridge {
             libraryView=view;
             view.View.Show();
         }
-        sealed class LibraryView {
+        sealed partial class LibraryView {
             readonly Wall wall;
             internal readonly Window View;
             readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(225)};
@@ -99,7 +99,7 @@ partial class MultiBridge {
                 At(right,heading);At(right,Box(preview,Ink("#080913"),9,2),1);
                 state.TextWrapping=TextWrapping.Wrap;At(right,state,2);
                 At(right,Button("Nastaviť Reels",()=>Work(()=>chain.CalibrateIcon(),"Nastav ikonu v dolnej lište Instagramu.",false),"Ghost","Najprv otvor domovskú kartu Instagramu."),3);
-                At(right,Button("Plánovanie",()=>{if(CanLeave()){View.Close();Hub.OpenEditor(id);}},null,"Otvoriť podrobné nastavenia času v pôvodnom editore"),4);
+                At(right,Button("Plánovanie",ScheduleDialog),4);
                 var bottom=GridOf("*","*,Auto");At(shell,bottom,2);
                 message.TextWrapping=TextWrapping.Wrap;At(bottom,message);
                 retry=Button("Zopakovať chybný krok",()=>Hub.RetryStep(id),"Primary");
@@ -169,7 +169,7 @@ partial class MultiBridge {
                     button.Margin=new Thickness(0,0,3,7);button.Padding=new Thickness(11,10,11,10);
                     var content=new StackPanel();
                     content.Children.Add(T(key,13,white,true));
-                    content.Children.Add(T("Kroky   "+plan.Steps.Count+(plan.Armed?"    •    časovač":""),11,key==original?white:muted));
+                    content.Children.Add(T("Kroky   "+plan.Steps.Count+(plan.Armed?"   "+ScheduleLabel(plan):""),11,key==original?white:muted));
                     button.Content=content;library.Children.Add(button);
                 }
             }
@@ -188,7 +188,7 @@ partial class MultiBridge {
             void Add(){
                 if(draft.Steps.Count>=50)throw new IOException("Postup môže mať najviac 50 krokov.");
                 int kind=choice.SelectedIndex;if(kind<0)return;
-                draft.Steps.Add(new Chain.Step{Op=commands[kind],Target=kind==1?Pick():"",Seconds=kind==3?5:0});
+                draft.Steps.Add(new Chain.Step{Op=commands[kind],Movie=kind==9?new Chain.MovieOptions():null,Target=kind==1?Pick():"",Seconds=kind==3?5:0});
                 Mark();PaintSteps();stepArea.ScrollToEnd();
             }
             void Move(int from,int to){
@@ -204,12 +204,12 @@ partial class MultiBridge {
                 }
                 for(int n=0;n<draft.Steps.Count;n++){
                     int i=n;var step=draft.Steps[i];int kind=Array.IndexOf(commands,step.Op);
-                    var g=GridOf(kind==1||kind==3?"37,43":"37","32,*,Auto");
+                    var g=GridOf(kind==9?"37,Auto":kind==1||kind==3?"37,43":"37","32,*,Auto");
                     var index=T((i+1).ToString("00"),13,purple,true);index.Cursor=Cursors.SizeAll;At(g,index);
                     var action=new W.ComboBox{ItemsSource=commands,SelectedIndex=kind,VerticalAlignment=VerticalAlignment.Center};
                     action.SelectionChanged+=(s,e)=>{
                         if(action.SelectedIndex<0||commands[action.SelectedIndex]==step.Op)return;
-                        step.Op=commands[action.SelectedIndex];step.Target=step.Op==commands[1]?(container.SelectedItem as string??""):"";step.Seconds=step.Op==commands[3]?5:0;
+                        step.Op=commands[action.SelectedIndex];step.Movie=action.SelectedIndex==9?new Chain.MovieOptions():null;step.Target=step.Op==commands[1]?(container.SelectedItem as string??""):"";step.Seconds=step.Op==commands[3]?5:0;
                         Mark();PaintSteps();
                     };At(g,action,0,1);
                     var up=Icon("\uE74A","Posunúť hore",()=>Move(i,i-1));up.IsEnabled=i>0;
@@ -225,7 +225,7 @@ partial class MultiBridge {
                         wait.SelectionChanged+=(sender,args)=>{if(wait.SelectedIndex>=0){step.AfterSeconds=values[wait.SelectedIndex];Mark();}};
                         ops.Children.Insert(0,wait);
                     }
-                    At(g,ops,0,2);
+                    At(g,ops,0,2);if(kind==9)MovieFields(g,step.Movie??(step.Movie=new Chain.MovieOptions()),Mark);
                     if(kind==1){
                         var pick=new W.ComboBox{ItemsSource=chain.Containers,SelectedItem=step.Target,VerticalAlignment=VerticalAlignment.Center,ToolTip="Cieľový kontajner"};
                         if(pick.SelectedIndex<0){
@@ -258,6 +258,7 @@ partial class MultiBridge {
                 for(int i=0;i<plan.Steps.Count;i++){
                     var st=plan.Steps[i];int kind=Array.IndexOf(commands,st.Op);
                     if(kind<0)throw new IOException("Neznáma akcia v kroku "+(i+1)+".");
+                    if(kind==9)st.Movie.Validate();
                     if(kind==1&&!chain.Containers.Contains(st.Target))throw new IOException("Vyber platný kontajner. Skontroluj krok "+(i+1)+".");
                     if(kind==3&&(st.Seconds<1||st.Seconds>3600))throw new IOException("Zadaj čas od 1 do 3 600 sekúnd.");
                 }
@@ -341,7 +342,7 @@ partial class MultiBridge {
             }
             void Tick(){
                 if(closed||chain==null)return;
-                RefreshDevices();SetEnabled();
+                RefreshDevices();SetEnabled();if(scheduleRevision!=chain.ScheduleRevision){scheduleRevision=chain.ScheduleRevision;RefreshList();}
                 var t=Tile;var p=t==null?null:t.P;
                 if(p==null||!p.ready||p.IsDisposed){
                     preview.Source=null;lastFrame=-1;state.Text="Odpojený   •   obnov USB";return;
@@ -379,6 +380,17 @@ partial class MultiBridge {
                 var copy=chain.NamedPlan(b).Steps[0];
                 if(copy.Op!=commands[8]||copy.AfterSeconds!=10)throw new Exception("Popidu delay persistence");
                 chain.DeleteLibrary(b);chain.DeleteLibrary(a);Load(New(),false);
+                if(chain.CanWatch){
+                    choice.SelectedIndex=9;Add();
+                    var group=((W.Grid)((Border)steps.Children[0]).Child).Children.OfType<W.Grid>().Single();
+                    var inputs=group.Children.OfType<W.TextBox>().ToArray();
+                    if(inputs.Length!=7)throw new Exception("Movie controls");
+                    inputs[0].Text="24";inputs[5].Text="17";inputs[6].Text="33";
+                    name.Text=a;Store(false);
+                    var movie=chain.NamedPlan(a).Steps.Single().Movie;
+                    if(movie.Minutes!=24||movie.Explore!=17||movie.Longer!=33)throw new Exception("Movie persistence");
+                    chain.DeleteLibrary(a);Load(New(),false);
+                }
             }
         }
         internal void EditorSmoke(string identity){

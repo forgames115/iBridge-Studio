@@ -1,4 +1,18 @@
-# iBridge Studio 5.2 pre Windows
+# iBridge Studio 5.6 pre Windows
+
+## Plánovač vedľa Postupov
+
+Ulož si pre každý iPhone vlastný postup. Príklad krokov je Popidu → Doritos Legacy → Kontajner → Domov → Instagram → Sledovanie Reels. Sledovanie otvorí kartu samo. Samostatný starší krok Otvoriť Reels môže vyžadovať kalibráciu. Na ďalší čas s iným kontajnerom ulož kópiu pod iným názvom.
+
+V Plánovači vyber telefón, postup a budúci čas podľa hodín Windows. Každý postup má jeden termín, jednorazovo alebo denne. Voliteľný rozptyl pridáva 0 až zadaný počet minút v rámci dňa. V prehľade vidíš konkrétny čas. Zmeny sledovania sa uložia do postupu. Prílohy nechaj v PC na pôvodnom mieste. Pred prvým krokom ich prijme iBridge Photos. Pri chybe prenosu postup nepokračuje.
+
+Nechaj počítač bdelý, Studio spustené a telefóny pripojené, odomknuté a online. Zvukové upozornenie hrá na PC. Hlasitosť videí nastav na telefónoch. Rôzne iPhony pracujú súčasne. Pri obsadení toho istého telefónu po viac ako dvoch minútach môže termín prepadnúť.
+
+## Instagram a Reels
+
+Na iPhone 12 Pro, 8 a 8 Plus použi tmavý režim a zvislú obrazovku. Pri zapnutých spoločných gestách ovládaš vybrané telefóny z horného panela. Inak použi ovládanie pri telefóne. Post Reel je len pre 12 Pro a končí pred zverejnením. Pokračovať alebo Continue sa potvrdzuje až po opakovanom rozpoznaní dialógu vrátane oboch ďalších možností. Názov účtu sa tým neoveruje.
+
+Pri Reels watch nastav trvanie, rozsah sekúnd, šancu na štyri krátke preskoky, dlhšie sledovanie a prechod cez Lupu. Percento pozretia je odhad z viditeľného ukazovateľa videa. Ak chýba, platia sekundy. Pri zmene rozloženia sa môže sledovanie zastaviť. Zastav ho cez Esc. Krúžok ukazuje miesto dotyku bez vibrácií. Like a repost ovládaš ručne.
 
 ## Popidu a čas medzi krokmi
 
@@ -8,7 +22,7 @@ Pri každom kroku, za ktorým nasleduje ďalší, vyber čas vpravo. Hneď zname
 
 ## Plynulejšie ovládanie
 
-Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.2. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
+Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.6. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
 
 V hlavnom menu sú Postupy, Médiá, Filza a Nastavenia. Kombinovanú akciu nájdeš v Médiách. Pred jej spustením vyber na dashboarde telefóny aj ich postupy.
 

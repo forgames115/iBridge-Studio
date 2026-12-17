@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -30,7 +30,7 @@ partial class MultiBridge {
             if(e is OperationCanceledException||p==null||p.Steps==null||index<0||index>=p.Steps.Count)return null;
             var step=p.Steps[index];if(step==null)return null;
             int op=Array.IndexOf(commands,step.Op);
-            if(op<0||op==5||op==6)return null;
+            if(op<0||op==5||op==6||op==9)return null;
             return new FailedAction(p,index,e);
         }
         void RememberFailure(Plan p,int index,Exception e){

@@ -137,7 +137,7 @@ asyncio.run(asyncio.wait_for(run(),25))");
     }
     partial class Phone {
         internal volatile bool highDetail;
-        internal Bitmap Snapshot(){if(!ready||box.Image==null||closed)throw new IOException("Chýba obraz telefónu.");return (Bitmap)box.Image.Clone();}
+        internal Bitmap Snapshot(){if(!ready||box.Image==null||closed)throw new IOException("Chýba obraz telefónu.");var src=(Bitmap)box.Image;return src.Clone(new Rectangle(0,0,src.Width,src.Height),System.Drawing.Imaging.PixelFormat.Format32bppArgb);}
         internal void RefreshScreen(){if(ready)Task.Run(()=>{try{Request(false);}catch{}});}
         internal void Touch(int mask,float x,float y){if(!ready||closed)throw new IOException("Odpojený iPhone.");Send(Pointer(mask,new PointF(x,y),w,h));}
         internal void Key(int key,bool down){Send(new byte[]{4,(byte)(down?1:0),0,0,Lo(key>>24),Lo(key>>16),Hi(key),Lo(key)});}

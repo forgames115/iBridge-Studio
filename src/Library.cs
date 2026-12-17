@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -9,13 +9,13 @@ using System.Web.Script.Serialization;
 
 partial class MultiBridge {
     partial class Chain {
-        internal string[] Commands{get{return (string[])commands.Clone();}}
+        internal string[] Commands{get{return CanWatch?(string[])commands.Clone():commands.Take(9).ToArray();}}
         static string NewId(){return Guid.NewGuid().ToString("N");}
         static bool Same(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
         internal static Plan CopyPlan(Plan p){
             if(p==null||p.Steps==null||p.Steps.Any(s=>s==null))throw new IOException("Chýbajú kroky postupu.");
-            return new Plan{Id=p.Id,Name=p.Name,State=p.State,Due=p.Due,Armed=p.Armed,Daily=p.Daily,
-                Steps=p.Steps.Select(s=>new Step{Op=s.Op,Target=s.Target,Seconds=s.Seconds,AfterSeconds=s.AfterSeconds}).ToList()};
+            return new Plan{Id=p.Id,Name=p.Name,State=p.State,ScheduledFiles=(p.ScheduledFiles??new string[0]).ToArray(),Due=p.Due,Chime=p.Chime,BaseDue=p.BaseDue,RandomMinutes=p.RandomMinutes,Armed=p.Armed,Daily=p.Daily,
+                Steps=p.Steps.Select(s=>s.CloneStep()).ToList()};
         }
         bool NormalizeIds(){
             bool changed=false;
@@ -47,12 +47,14 @@ partial class MultiBridge {
             CheckLibrary();
             if(Busy||executing||hub.InUse(identity))throw new IOException("Najprv dokonči alebo zastav postup.");
             var next=CopyPlan(draft);next.Name=(next.Name??"").Trim();
-            Validate(next);
+            Validate(next);CheckMovieDevice(next);
             var previous=saveAs?null:plans.FirstOrDefault(x=>Same(x.Name,originalName));
             if(!saveAs&&(previous==null||!String.IsNullOrEmpty(next.Id)&&previous.Id!=next.Id))
                 throw new IOException("Pôvodný postup bol zmenený. Vyber ho znova.");
             if(plans.Any(x=>x!=previous&&Same(x.Name,next.Name)))throw new IOException("Tento názov už existuje. Zadaj iný názov.");
             next.Armed=previous!=null&&previous.Armed;next.Daily=previous!=null&&previous.Daily;
+            next.ScheduledFiles=previous==null?new string[0]:(previous.ScheduledFiles??new string[0]).ToArray();
+            next.BaseDue=previous==null?0:previous.BaseDue;next.RandomMinutes=previous==null?0:previous.RandomMinutes;next.Chime=previous!=null&&previous.Chime;
             next.Due=previous==null?DateTime.Now.AddMinutes(10).Ticks:previous.Due;
             next.State="Uložené";
             CommitPlan(next,previous);
@@ -84,7 +86,7 @@ partial class MultiBridge {
             if(LookupName(key)!=null)return;
             string label=next.Name;int i=1;
             while(LookupId(next.Name)!=null)next.Name=label+" (profil "+i+++")";
-            next.Id=key;next.Armed=next.Daily=false;Validate(next);
+            next.Id=key;next.Armed=next.Daily=false;Validate(next);CheckMovieDevice(next);
             plans.Add(next);
             try{Persist();}catch{plans.Remove(next);throw;}
             RefreshPlans(saved.SelectedItem as Plan);
@@ -186,12 +188,16 @@ partial class MultiBridge {
                 check(last==draft.Id&&QuickNameById(v.Id,last)==PlanPrefix+draft.Name&&QuickId(v.Id,PlanPrefix+draft.Name)==last);
                 draft.Steps[1].Target="modified";check(c.NamedPlan(prefix+"-edit").Steps[1].Target=="Container 5");
                 try{c.SaveLibrary(draft,null,true);check(false);}catch(IOException){}
+                var nextDay=DateTime.Today.AddDays(1).AddHours(9).AddMinutes(30);
+                var scheduled=c.ScheduleFor(last,nextDay,30,true,true,true);
                 using(var reopened=new Chain(this,owner,v.C.meta)){
                     var copy=reopened.LibraryPlans();
                     check(copy.Length==count+5&&copy.Last().Id==last);
+                    check(copy.Last().Armed&&copy.Last().Chime&&copy.Last().Due==scheduled.Due&&copy.Last().BaseDue==nextDay.Ticks&&copy.Last().RandomMinutes==30);
                     for(int n=0;n<5;n++)check(copy[count+n].Steps[1].Target=="Container "+(n+1));
                     reopened.Shutdown();
                 }
+                check(!c.ScheduleFor(last,nextDay,0,false,false,false).Armed);
                 for(int n=0;n<4;n++)c.DeleteLibrary(prefix+n);
                 c.DeleteLibrary(prefix+"-edit");
                 check(c.LibraryPlans().Length==count&&QuickNameById(v.Id,last)==null);

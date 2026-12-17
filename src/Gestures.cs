@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -88,7 +88,7 @@ partial class MultiBridge {
             public Rectangle Bounds;
             public Endpoint[] Peers;
             public double[] Source;
-            public int Button;
+            public int Button; public PointF Start,BendBy; public SoftPress Press;
         }
         DragSession held;
         int wheelRemainder;
@@ -113,7 +113,9 @@ partial class MultiBridge {
         void StartTouch(MouseEventArgs e,bool wheel){
             PointF point;
             Rectangle bounds=ImageArea();
-            if(!ready||closed||held!=null||navigating||!NormalizeTouch(bounds,e.Location,out point))return;
+            if(!ready||closed||!NormalizeTouch(bounds,e.Location,out point))return;
+            host.InterruptCinema(this);
+            if(held!=null||navigating)return;
             if(!wheel&&e.Button==MouseButtons.Middle){
                 if(e.Clicks==2){host.Human(this);Navigate(2);}
                 return;
@@ -128,6 +130,10 @@ partial class MultiBridge {
             if(wheel){
                 int count=WheelNotches(e.Delta,ref wheelRemainder);
                 if(count==0)return;
+                if(targets.Count==1&&ReelsSurface(point)){
+                    Send(ReelWheel(scrollVariation,count,point,new Size(w,h)));
+                    return;
+                }
                 var from=remap?host.GetInsets(id):null;
                 foreach(var t in targets){
                     var target=remap&&t!=this?host.GetInsets(t.id):null;
@@ -140,11 +146,16 @@ partial class MultiBridge {
                 Source=remap?host.GetInsets(id):null,
                 Peers=targets.Select(t=>new Endpoint{Target=t,Native=new Size(t.w,t.h),
                     Insets=remap&&t!=this?host.GetInsets(t.id):null}).ToArray()};
+            if(targets.Count==1&&s.Button==1&&ReelsSurface(point)){
+                var d=scrollVariation.Offset("drag",6,w);
+                s.Start=point;s.BendBy=new PointF(d.X/w,d.Y/h);
+            }
             foreach(var peer in s.Peers)peer.Target.held=s;
             box.Capture=true;
             // Creating or reparenting a host handle can synchronously trigger a resize.
             if(held!=s){if(box.Capture)box.Capture=false;return;}
             if(!box.Capture){Release();return;}
+            if(PrepareMousePress(s,point)){StartMousePress(s);return;}
             BroadcastTouch(point);
         }
         void MoveTouch(Point pt){
@@ -152,7 +163,13 @@ partial class MultiBridge {
             if(s==null||s.Origin!=this)return;
             PointF point;
             if(!NormalizeTouch(s.Bounds,pt,out point)){Release();return;}
-            BroadcastTouch(point);
+            if(s.Press!=null){
+                if(point==s.Press.Center&&s.Press.Pending)return;
+                FlushMousePress(s);
+                if(held!=s)return;
+                point=s.Press.Motion(point);
+            }
+            BroadcastTouch(Bend(point,s.Start,s.BendBy));
         }
         // Called with commands locked. Down, first motion and release are never
         // collapsed. Only rewrite the unsent tail of this same drag. Once the
@@ -178,7 +195,7 @@ partial class MultiBridge {
                 var point=NativePoint(p,peer.Native,s.Source,peer.Insets);
                 byte[] data;
                 lock(peer.Target.commands)data=NextMotion(peer.Target.commands,peer,s.Button,point);
-                if(data!=null)peer.Target.Send(data);
+                if(data!=null)peer.Target.Send(data);else if(s.Button==1)peer.Target.ShowRing(point,true);
             }
         }
         internal void Release(){
@@ -199,6 +216,7 @@ partial class MultiBridge {
             }
         }
         internal static void GestureQueueTests(Action<bool> check){
+            RingTests(check);
             var queue=new Queue<byte[]>();
             var peer=new Endpoint();
             for(int x=0;x<10000;x++){
@@ -225,7 +243,7 @@ partial class MultiBridge {
         var frames=new[]{new Size(1172,2536),new Size(752,1338),new Size(1244,2212),new Size(1080,1920)};
         var zones=new[]{DefaultInsets("iPhone13,3"),DefaultInsets("iPhone10,4"),DefaultInsets("iPhone10,5")};
         Action<bool> check=ok=>{if(!ok)throw new InvalidOperationException("Chyba prepočtu gesta.");};
-        Phone.GestureQueueTests(check);
+        Phone.GestureQueueTests(check);Phone.VariationTests(check);Phone.MouseTouchTests(check);
         foreach(var client in new[]{new Size(350,628),new Size(640,350),new Size(225,812)}){
             foreach(var img in frames){
                 var rect=ZoomArea(client,img);PointF q;

@@ -120,7 +120,7 @@ partial class MultiBridge {
             Console.WriteLine("PASS 3 independent saved plans and isolated stop");
         }
         async Task TestWall(){
-            GestureTests();if(mock)Phone.PreviewTests(m);
+            GestureTests();ReelPace.Tests();Chain.Instagram56Tests();Chain.ExploreTests();ReelTimeline.Tests();if(mock)Phone.PreviewTests(m);
             if(Scene("Q App Library")==Scene("Doritos Legacy   Instagram")||Scene("Current session Containers")!="Doritos")throw new Exception("View detector");
             var ds=await Task.Run(()=>mock?UsbIdentities():CachedDevices());
             if(mock){
@@ -132,6 +132,8 @@ partial class MultiBridge {
                     File.WriteAllLines(Path.Combine(path,"containers.txt"),new[]{"Container 2","Container 3","Container 8"});
                 }
             }
+            if(!mock&&Environment.GetEnvironmentVariable("IBRIDGE_TEST_12")=="1")
+                ds=ds.Where(d=>d.Model=="iPhone13,3").ToArray();
             Apply(ds,true);
             if(ds.Length==0)throw new Exception("No devices");
             for(int i=0;i<200&&tiles.Values.Any(t=>!t.P.ready||t.P.frames<1||mock&&t.P.received<3);i++)await Task.Delay(100);
@@ -149,7 +151,29 @@ partial class MultiBridge {
                 if(!a.Choices.IsDropDownOpen)throw new Exception("Menu did not open");
                 a.Choices.IsDropDownOpen=false;
                 Say("Testovacia zostava   •   3 simulované obrazovky   /   kontrola polohy dotykov");
+                UpdateInstagramTools();
+                if(tiles.Values.Any(t=>t.Instagram==null))throw new Exception("Missing Instagram controls");
+                var igPhone=tiles.Values.Single(t=>t.D.Model=="iPhone13,3");
+                if(igPhone.D.Model!="iPhone13,3"||igPhone.Instagram.Visibility!=Visibility.Visible||instagramGroup.Visibility!=Visibility.Collapsed)
+                    throw new Exception("IG local controls");
+                using(var blank=new System.Drawing.Bitmap(390,844)){
+                    foreach(string state in new[]{"profile","watch","plus","menu","media","next"})
+                        if(Chain.IgTarget(blank,state).HasValue)throw new Exception("Blank Instagram target "+state);
+                }
                 CaptureExample("dashboard-test");
+                OpenCinema(igPhone,igPhone.CinemaArrow.IsVisible?(UIElement)igPhone.CinemaArrow:igPhone.Instagram);
+                await Task.Delay(180);
+                if(cinemaPopup==null||!cinemaPopup.IsOpen||!cinemaStart.IsEnabled||cinemaStop.IsEnabled)throw new Exception("Cinema popup");
+                cinemaNumbers[1].Text="181";
+                if(cinemaStart.IsEnabled)throw new Exception("Cinema range");
+                cinemaNumbers[1].Text="6";
+                var dialog=cinemaPopup.Child;
+                dialog.UpdateLayout();
+                var shot=new RenderTargetBitmap((int)dialog.RenderSize.Width+1,(int)dialog.RenderSize.Height+1,96,96,PixelFormats.Pbgra32);
+                shot.Render(dialog);
+                var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(shot));
+                using(var output=File.Create("cinema-test.png"))encoder.Save(output);
+                cinemaPopup.IsOpen=false;
                 var original=a.P;
                 a.Pos.Plan=a.Options[0];Save();
                 var recorded=json.Deserialize<LayoutData>(File.ReadAllText(layoutFile));
@@ -165,6 +189,10 @@ partial class MultiBridge {
                 m.calibrated=false;sync.IsChecked=true;ToggleSync();
                 for(int i=0;i<100&&checking;i++)await Task.Delay(100);
                 if(!m.group.Checked)throw new Exception("Toggle sync failed");
+                UpdateInstagramTools();
+                if(igPhone.Instagram.Visibility!=Visibility.Collapsed||instagramGroup.Visibility!=Visibility.Visible)
+                    throw new Exception("IG group controls");
+                CaptureExample("dashboard-group-test");
                 original.MockCenter();await Task.Delay(280);
                 m.group.Checked=false;b.P.MockCenter();await Task.Delay(160);
                 m.group.Checked=true;b.P.MockMotion(false);
@@ -173,7 +201,7 @@ partial class MultiBridge {
                 m.group.Checked=false;
                 m.Studio().LibraryTests();
                 EditorSmoke(a.D.Identity);
-                await TestParallelPlans();
+                await TestParallelPlans();await ScheduleSmoke();
             }else{
                 foreach(var tile in tiles.Values){
                     var source=tile.P;

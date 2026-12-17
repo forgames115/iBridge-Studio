@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -85,7 +85,7 @@ partial class MultiBridge {
                 if(!cards.TryGetValue(pair.Key,out v)||!Active().Contains(v))throw new IOException("Obnov zoznam zariadení.");
                 if(grid.Columns.Contains(v.Id)&&Rows.Any(r=>IsUncertain(r.Cells[v.Id])))
                     throw new IOException(v.C.meta.Name+" • Over výsledok prenosu vo Fotkách a odober príslušný riadok.");
-                var plan=QuickPlan(v,pair.Value);
+                var plan=QuickPlan(v,pair.Value);v.C.CheckMovieDevice(plan);
                 if(plan.Steps.Any(s=>s.Op==v.C.Commands[7])&&!v.C.Calibrated)
                     throw new IOException(v.C.meta.Name+" • Najprv nastav ikonu Reels v editore.");
                 jobs.Add(v,plan);
