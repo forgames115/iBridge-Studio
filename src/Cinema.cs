@@ -12,44 +12,95 @@ partial class MultiBridge {
     bool InterruptCinema(Phone p){return wall!=null&&wall.InterruptPlayback(p);}
     partial class Wall {
         readonly Dictionary<Phone,Chain> cinemaRuns=new Dictionary<Phone,Chain>();
-        bool CinemaRunning{get{return cinemaRuns.Count>0;}}
-        string CinemaStatus{get;set;}
-        void StopCinema(){foreach(var c in cinemaRuns.Values.ToArray())c.Cancel();}
+        bool Playing(Tile t){
+            return t==null?sharedInstagramBusy&&cinemaRuns.Count>0:t.P!=null&&cinemaRuns.ContainsKey(t.P);
+        }
+        void StopCinema(Tile tile){
+            if(tile!=null){InterruptPlayback(tile.P);return;}
+            foreach(var p in cinemaRuns.Keys.Where(p=>m.list.CheckedItems.Contains(p.id)).ToArray())InterruptPlayback(p);
+        }
         internal bool InterruptPlayback(Phone p){
             Chain c;if(!cinemaRuns.TryGetValue(p,out c))return false;
             c.Cancel();return true;
         }
-        async void StartCinema(Tile t,int minutes,int minSecs,int maxSecs,int burstPercent,int minVideoPercent){
+        async Task PlayOnTile(Tile tile,Chain.MovieOptions options){
             var hub=m.Studio();
-            if(CinemaRunning||hub.Busy||closing||loading||checking||m.group.Checked!=(t==null))return;
-            var targets=tiles.Values.Where(x=>t==null?x.Selected.IsChecked==true&&!x.Pos.Hidden:x==t).ToArray();
-            if(targets.Length==0||targets.Any(x=>!IgModel(x.D.Model)||x.P==null||!x.P.ready||x.P.id!=x.D.Id||!OnScreen(x.P)||x.P.navigating||x.P.w>=x.P.h||
-               t==null&&!m.list.CheckedItems.Contains(x.D.Id))||t==null&&targets.Length!=m.list.CheckedItems.Count){
-                CinemaStatus="Skontroluj označené telefóny.";return;
-            }
+            var p=tile.P;string key=tile.D.Identity;
+            string result;
             try{
-                m.CancelTouches();
-                m.group.Checked=false;
-                CinemaStatus="Overujem Reels…";
-                int explore=layout.CinemaExplore,longer=layout.CinemaLonger;
-                await Task.WhenAll(targets.Select(async tile=>{
-                    var p=tile.P;string key=tile.D.Identity;
-                    string result;
-                    try{
-                        var chain=hub.EditorFor(key);
-                        cinemaRuns.Add(p,chain);
-                        await chain.PlayCinema(minutes*60,minSecs,maxSecs,burstPercent,minVideoPercent,
-                            ()=>!closing&&tile.P==p&&OnScreen(p)&&!m.group.Checked&&
-                                (tile.Float!=null||WindowState!=System.Windows.WindowState.Minimized),
-                            text=>{CinemaStatus=tile.D.Name+" · "+text;hub.StepStatus(key,text);},explore,longer);
-                        result="Čas uplynul • pokračuj ručne";
-                    }catch(OperationCanceledException){result="Sledovanie zastavené";}
-                    catch(Exception e){result=e.Message;}
-                    finally{cinemaRuns.Remove(p);}
-                    if(!closing){CinemaStatus=result;hub.StepStatus(key,result);}
-                }));
-            }catch(Exception e){CinemaStatus=e.Message;}
-            finally{if(!closing)UpdateInstagramTools();}
+                var chain=hub.EditorFor(key);
+                cinemaRuns.Add(p,chain);
+                tile.PlayingSettings=options;
+                try{
+                    hub.StepStatus(key,tile.CinemaStatus="Overujem Reels…");
+                    await chain.PlayCinema(options.Minutes*60,options.Low,options.High,options.Burst,options.Percent,
+                        ()=>!closing&&tile.P==p&&ActiveTile(tile)&&(sharedInstagramBusy||!m.group.Checked||!m.list.CheckedItems.Contains(p.id)),
+                        text=>{tile.CinemaStatus=text;hub.StepStatus(key,text);},options.Explore,options.Longer,options.DoubleTap);
+                    result="Čas uplynul • pokračuj ručne";
+                }finally{
+                    cinemaRuns.Remove(p);tile.PlayingSettings=null;
+                }
+            }catch(OperationCanceledException){result="Sledovanie zastavené";}
+            catch(Exception e){result=e.Message;}
+            if(!closing){tile.CinemaStatus=result;hub.StepStatus(key,result);UpdateInstagramTools();}
+        }
+        async void StartCinema(Tile t,int minutes,int minSecs,int maxSecs,int burstPercent,int minVideoPercent){
+            var targets=InstagramTargets(t);
+            if(targets==null){Say("Skontroluj označené telefóny.");return;}
+            var settings=new Chain.MovieOptions{
+                Minutes=minutes,Low=minSecs,High=maxSecs,Burst=burstPercent,Percent=minVideoPercent,
+                Explore=layout.CinemaExplore,Longer=layout.CinemaLonger,
+                DoubleTap=t==null?layout.CinemaTap:t.Pos.CinemaTap
+            };
+            var session=BeginInstagramInput(t);
+            try{
+                var pending=Task.WhenAll(targets.Select(tile=>PlayOnTile(tile,settings.Copy())));
+                UpdateInstagramTools();
+                await pending;
+            }catch(Exception e){if(!closing)Say(e.Message);}
+            finally{EndInstagramInput(session,true);}
+        }
+    }
+
+    sealed class DoubleTapTimer {
+        readonly DoubleTapOptions options;
+        readonly Random random;
+        internal double Due{get;private set;}
+        PointF last;
+        internal DoubleTapTimer(DoubleTapOptions settings,int seed){
+            options=(settings??new DoubleTapOptions()).Copy();
+            if(options.Error()!="")throw new IOException(options.Error());
+            random=new Random(seed);
+            Due=options.Enabled?Interval():double.PositiveInfinity;
+        }
+        double Interval(){return options.Low+(options.High-options.Low)*random.NextDouble();}
+        internal PointF? Poll(double now){
+            if(now<Due)return null;
+            Due=now+Interval();
+            if(random.Next(100)>=options.Chance)return null;
+            PointF pt;
+            do{
+                pt=new PointF((float)(.41+.16*random.NextDouble()),(float)(.415+.17*random.NextDouble()));
+            }while(Math.Abs(pt.X-last.X)<.025&&Math.Abs(pt.Y-last.Y)<.025);
+            last=pt;return pt;
+        }
+        internal static void Tests(){
+            if(new DoubleTapTimer(null,7).Poll(10000).HasValue)throw new Exception("Double tap default");
+            var opt=new DoubleTapOptions{Enabled=true};
+            var a=new DoubleTapTimer(opt,7);var b=new DoubleTapTimer(opt,12);
+            if(a.Due==b.Due)throw new Exception("Independent timers");
+            PointF last=PointF.Empty;
+            for(int i=0;i<1000;i++){
+                double due=a.Due;
+                if(a.Poll(due-.001).HasValue)throw new Exception("Early double tap");
+                var pt=a.Poll(due).Value;
+                if(pt.X<.409||pt.X>.571||pt.Y<.414||pt.Y>.586||pt==last||a.Due-due<10||a.Due-due>30)
+                    throw new Exception("Double tap range");
+                last=pt;
+            }
+            opt.Chance=0;opt.Low=opt.High=5;
+            var none=new DoubleTapTimer(opt,45);
+            if(none.Poll(5)!=null||none.Due!=10)throw new Exception("Double tap chance");
         }
     }
 
@@ -98,15 +149,15 @@ partial class MultiBridge {
             }finally{if(phone.ready)phone.Touch(0,lastX,lastY);}
         }
         Func<bool> exploreExpired;
-        internal Task PlayCinema(int seconds,int low,int high,int chance,int percent,Func<bool> visible,Action<string> report,int explore=0,int longer=0){
+        internal Task PlayCinema(int seconds,int low,int high,int chance,int percent,Func<bool> visible,Action<string> report,int explore=0,int longer=0,DoubleTapOptions taps=null){
             if(Busy||hub.sending||hub.running)throw new IOException("Prebieha iná akcia.");
-            return Work(()=>WatchCore(seconds,low,high,chance,percent,visible,report,explore,longer));
+            return Work(()=>WatchCore(seconds,low,high,chance,percent,visible,report,explore,longer,taps));
         }
-        internal Task WatchSaved(int minutes,int low,int high,int burst,int percent,int explore,int longer){
+        internal Task WatchSaved(int minutes,int low,int high,int burst,int percent,int explore,int longer,DoubleTapOptions taps){
             return WatchCore(checked(minutes*60),low,high,burst,percent,()=>!host.IsDisposed,
-                msg=>{hub.StepStatus(identity,msg);if(!IsDisposed)progress.Text=msg;},explore,longer);
+                msg=>{hub.StepStatus(identity,msg);if(!IsDisposed)progress.Text=msg;},explore,longer,taps);
         }
-        async Task WatchCore(int seconds,int low,int high,int chance,int percent,Func<bool> visible,Action<string> report,int explore,int longer){
+        async Task WatchCore(int seconds,int low,int high,int chance,int percent,Func<bool> visible,Action<string> report,int explore,int longer,DoubleTapOptions taps){
                 if(!IgModel(meta.Model)||seconds<1||seconds>10800||low<1||high<low||high>180||
                    new[]{chance,percent,explore,longer}.Any(x=>x<0||x>100))throw new IOException("Skontroluj nastavenia Reels.");
                 await ContinueInstagram();
@@ -121,6 +172,7 @@ partial class MultiBridge {
                 var clock=Stopwatch.StartNew();
                 var rng=new Random(Guid.NewGuid().GetHashCode());
                 var pace=new ReelPace(rng.Next());
+                var timer=new DoubleTapTimer(taps,Guid.NewGuid().GetHashCode());
                 int count=0;bool exploring=false;
                 double lastCheck=0;
                 while(clock.Elapsed.TotalSeconds<seconds){
@@ -148,6 +200,20 @@ partial class MultiBridge {
                                 await Delay(160);continue;
                             }
                             missing=0;Check();if(!visible())throw new OperationCanceledException();
+                            // Only act on a fresh, verified reel. Never double tap in the middle of a swipe.
+                            if(now>=timer.Due&&now+.55<seconds&&now-began>.32&&(!exploring||await Task.Run(()=>ExploreVideo(frame)))){
+                                var point=timer.Poll(now);
+                                if(point.HasValue){
+                                    Check();
+                                    if(!visible()||phone.h<=phone.w)throw new OperationCanceledException();
+                                    var pt=point.Value;
+                                    report("Double tap • Reel "+count);
+                                    await Tap(pt.X,pt.Y,1,100,60);
+                                    if(!visible()||phone.h<=phone.w)throw new OperationCanceledException();
+                                    await Tap(pt.X,pt.Y,1,220,60);
+                                    continue;
+                                }
+                            }
                             if(!fast&&percent>0){
                                 var position=line.Read(frame,now-began);
                                 if(position.HasValue){progress=position;seenAt=now;}
@@ -161,7 +227,7 @@ partial class MultiBridge {
                         if(exploring)detail="Lupa · "+detail;
                         report(String.Format("{0}:{1:00}  •  Reel {2}  •  {3}",remain/60,remain%60,count,detail));
                         if(ReelPace.Ready(now-began,target,progress,fast?0:percent))break;
-                        double wait=target-(now-began);
+                        double wait=Math.Min(target-(now-began),timer.Due>now?timer.Due-now:double.PositiveInfinity);
                         await Delay(wait>0?Math.Min(450,Math.Max(25,(int)(wait*1000))):400);
                     }
                     if(clock.Elapsed.TotalSeconds+.32>=seconds){

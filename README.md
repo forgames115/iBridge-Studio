@@ -10,7 +10,11 @@ Výber platí v aktuálnej relácii. Po potvrdení sa súbor z výberu automatic
 
 V Nastaveniach otvor Reels · Odstup posunov a zapni možnosť posúvať ostatné iPhony s odstupom. Pre náhodný odstup zapni pri konkrétnom iPhone Náhodne a nastav Od a Do v sekundách (napríklad 3 a 5). Pri každom ručnom posune sa čas vyberie znova, nezávisle pre každý cieľ. Rovnaké hranice znamenajú pevný čas. Pre režim Poradie vypni Náhodne. Každému pripojenému telefónu zadaj 1 až 16 hodnôt v sekundách od 0 do 30. Použi bodkočiarku medzi časmi, napríklad 1; 2; 1,5. Hodnoty sa opakujú v zadanom poradí. Ulož ich a na dashboarde zapni Spoločné gestá. Predvolene je odstup vypnutý.
 
-Na vybraných telefónoch otvor verejnú kartu Reels v tmavom režime. Telefón pod myšou reaguje okamžite. Na ostatných sa odstup uplatní pri koliesku alebo zvislom ťahu v strede videa do dvoch sekúnd. Ťah sa prehrá až po uvoľnení myši. Rýchle posuny čakajú v poradí. Pri veľkom sklze sa zostávajúce gestá zahodia. Esc alebo vypnutie spoločných gest ich zruší. Rozpoznávanie závisí od vzhľadu spodnej lišty. Mimo rozpoznanej karty na zdroji zostáva bežné spoločné ovládanie.
+Na vybraných telefónoch otvor verejnú kartu Reels v tmavom režime. Hlavný je vždy iPhone pod myšou. Koliesko alebo krátky zvislý ťah začína pri kurzore. Po uvoľnení myši program krátky ťah predĺži podľa veľkosti displeja. Pri zapnutom odstupe dostane každý ďalší iPhone vlastný malý posun dráhy, ktorý si ponechá po celý čas zapnutia skupiny. Dĺžka ťahu sa na každom vedľajšom iPhone mierne zmení po 4 až 15 dokončených posunoch.
+
+Rýchle posuny čakajú v poradí. Esc, nová akcia Instagramu alebo vypnutie spoločných gest zruší čakajúce posuny. Pred dotykom sa kontroluje spodná lišta Reels. Pri prechode medzi kartami program krátko počká na obraz. Ak Reels nerozpozná, čakajúci posun vynechá.
+
+Profil, Post reel a Post story v spoločnej lište zachovajú skupinu. Pri Story vyberáš médium na každom telefóne osobitne. Zatvor výber alebo editor na všetkých telefónoch a klikni na spoločné Reels watch. Ak sa na Reels vrátiš ručne na každom iPhone, spoločné gestá aj pôvodné odstupy sa obnovia po rozpoznaní Reels na všetkých vybraných obrazovkách.
 
 ## Plánovač vedľa Postupov
 
@@ -22,9 +26,14 @@ Nechaj počítač bdelý, Studio spustené a telefóny pripojené, odomknuté a 
 
 ## Instagram a Reels
 
-Na iPhone 12 Pro, 8 a 8 Plus použi tmavý režim a zvislú obrazovku. Pri zapnutých spoločných gestách ovládaš vybrané telefóny z horného panela. Inak použi ovládanie pri telefóne. Post Reel je len pre 12 Pro a končí pred zverejnením. Pokračovať alebo Continue sa potvrdzuje až po opakovanom rozpoznaní dialógu vrátane oboch ďalších možností. Názov účtu sa tým neoveruje.
+Na iPhone 12 Pro, 8 a 8 Plus použi tmavý režim, zvislú obrazovku a Instagram so spodnou lištou. Pri vypnutých spoločných gestách môžeš spúšťať akcie nezávisle na viacerých telefónoch. Pri zapnutých gestách použi horný panel skupiny. V Postupoch pridaj za Otvoriť Instagram cez + Krok jednu z možností.
 
-Pri Reels watch nastav trvanie, rozsah sekúnd, šancu na štyri krátke preskoky, dlhšie sledovanie a prechod cez Lupu. Percento pozretia je odhad z viditeľného ukazovateľa videa. Ak chýba, platia sekundy. Pri zmene rozloženia sa môže sledovanie zastaviť. Zastav ho cez Esc. Krúžok ukazuje miesto dotyku bez vibrácií. Like a repost ovládaš ručne.
+- **Post reel** otvorí profil → + → Reel, vyberie najnovšiu fotku alebo video z Recents a stlačí prvé Next/Ďalej vpravo dole. Nič nezverejní.
+- **Post story** otvorí profil → + → Story/Príbeh. Zastaví sa pri výbere média. Fotku alebo video si vyberáš sám.
+
+Pokračovanie závisí od rozpoznania ovládacích prvkov. Pokračovať alebo Continue sa potvrdzuje až po opakovanom rozpoznaní dialógu vrátane oboch ďalších možností. Názov účtu sa tým neoveruje.
+
+Pri Reels watch nastav trvanie, rozsah sekúnd, šancu na štyri krátke preskoky, dlhšie sledovanie a prechod cez Lupu. Percento pozretia je odhad z viditeľného ukazovateľa videa. Ak chýba, platia sekundy. Pri zmene rozloženia sa môže sledovanie zastaviť. Zastav ho cez Esc. Krúžok ukazuje miesto dotyku bez vibrácií. Pri Reels watch aj v kroku Sledovanie Reels môžeš zapnúť Randomizácia double tap. Nastav rozsah, napríklad 10 až 30 sekúnd, a percentuálnu šancu. Každý telefón vyberá čas aj miesto blízko stredu samostatne. Dvojité ťuknutie môže dať videu like. Predvolene je vypnuté.
 
 ## Popidu a čas medzi krokmi
 
@@ -50,7 +59,7 @@ V hlavnom menu sú Postupy, Médiá, Filza a Nastavenia. Kombinovanú akciu náj
 2. Vyber kontajner pre šablónu a klikni na Použiť šablónu Reels. Poradie je Doritos Legacy → vybraný kontajner → Domov → Instagram → Reels. Pridaj vlastné kroky alebo uprav ich parametre. Poradie zmeníš potiahnutím čísla alebo šípkami. Trojuholník pri kroku ho vykoná na telefóne.
 3. Zadaj názov a klikni na Uložiť. Pri ďalšom variante zmeň kontajner **priamo v kroku 02** a klikni na Uložiť ako nový. Pole kontajner pre šablónu slúži na zostavenie šablóny. Každý iPhone má vlastné uložené postupy.
 4. Pre každý iPhone najprv otvor domovskú kartu Instagramu. Cez Nastaviť Reels označ stred ikony v spodnej lište. Ručne prejdi na Reels, spusti kalibráciu druhýkrát, zaškrtni voľbu aktívnej ikony a označ ju. Zopakuj po zmene rozloženia alebo vzhľadu Instagramu.
-5. Na dashboarde vyber pod každým telefónom jeho postup. Tlačidlo ▶ spúšťa jeden. Spustiť vybrané spúšťa označené postupy paralelne bez súborov. Po dokončení ovládaš telefóny ručne. Program v Reels sám neposúva videá.
+5. Na dashboarde vyber pod každým telefónom jeho postup. Tlačidlo ▶ spúšťa jeden. Spustiť vybrané spúšťa označené postupy paralelne bez súborov. Po dokončení ovládaš telefóny ručne. Krok Sledovanie Reels počas nastaveného času posúva videá automaticky.
 6. Zastaviť všetky alebo Esc zastaví postupy a ďalšie prenosy. Práve odosielaný súbor môže ešte dobehnúť. Pri nejasnom výsledku skontroluj obrazovku. Opakovanie chybného kroku vykoná len jeden krok a potom ti vráti ovládanie.
 
 ## Fotky a videá
@@ -62,9 +71,14 @@ V hlavnom menu sú Postupy, Médiá, Filza a Nastavenia. Kombinovanú akciu náj
 
 ## Panely a spoločné gestá
 
-Potiahni panel za hlavičku, rozmer zmeň v pravom dolnom rohu. Šípka otvorí samostatné okno. Jeho zatvorením sa vráti na dashboard. Mínus panel skryje a Pridať späť ho vráti. Mriežka zarovná viditeľné panely.
+Potiahni panel za hlavičku, rozmer zmeň v pravom dolnom rohu. Šípka otvorí samostatné okno. Presuň ho za názov na ľubovoľné miesto a zaškrtni **Navrchu**. Tlačidlom **Dashboard** v tomto okne minimalizuješ alebo obnovíš hlavnú obrazovku. Ak necháš hlavný iPhone viditeľný a skupinu zapnutú, ostatné vybrané iPhony prijímajú gestá aj s odstupom na pozadí. V okne zostáva ponuka **IG · Spoločne**. Krížik na samostatnom okne vráti iPhone na dashboard. Mínus panel skryje a Pridať späť ho vráti. Mriežka zarovná viditeľné panely.
 
 Označ aspoň dva iPhony a zapni Spoločné gestá. Obraz si zachová vlastný pomer strán a poloha sa prepočíta z viditeľnej plochy bez čiernych okrajov. Nastavenia umožňujú upraviť odhad horného a dolného pásma pre každý telefón. Pred spoločným dotykom vizuálne skontroluj, že ovládacie prvky sú na zodpovedajúcich miestach. Rozdielne verzie aplikácií môžu mať odlišné rozloženie. Spustenie postupu vypína spoločné gestá.
+
+## Kopírovanie textu
+
+- **PC → iPhone**. Skopíruj text vo Windows, klikni do textového poľa iPhonu a stlač Ctrl+V. Pri spoločných gestách sa text vloží aj na ostatných vybraných telefónoch. Ctrl+Shift+V iba prenesie text do schránky.
+- **iPhone → PC**. V Nastaveniach zapni Kopírovať text z iPhonov do schránky Windows a povoľ prenos schránky v TrollVNC. Označ text v iPhone a použi Kopírovať alebo Ctrl+C v jeho okne. Vo Windows ho vlož cez Ctrl+V. Ak iOS požiada o povolenie vložiť text, potvrď ho na telefóne. Pri kopírovaní z viacerých iPhonov sa vo Windows uloží posledný prijatý text.
 
 ## Zostavenie a testy
 

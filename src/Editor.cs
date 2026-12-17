@@ -381,13 +381,22 @@ partial class MultiBridge {
                 if(copy.Op!=commands[8]||copy.AfterSeconds!=10)throw new Exception("Popidu delay persistence");
                 chain.DeleteLibrary(b);chain.DeleteLibrary(a);Load(New(),false);
                 if(chain.CanWatch){
+                    choice.SelectedItem="Post reel";Add();choice.SelectedItem="Post story";Add();name.Text=a;Store(false);
+                    if(!chain.NamedPlan(a).Steps.Select(step=>step.Op).SequenceEqual(new[]{"Post reel","Post story"}))throw new Exception("Post reel persistence");
+                    chain.DeleteLibrary(a);Load(New(),false);
                     choice.SelectedIndex=9;Add();
                     var group=((W.Grid)((Border)steps.Children[0]).Child).Children.OfType<W.Grid>().Single();
                     var inputs=group.Children.OfType<W.TextBox>().ToArray();
                     if(inputs.Length!=7)throw new Exception("Movie controls");
+                    var tapArea=group.Children.OfType<StackPanel>().Single();
+                    var toggle=tapArea.Children.OfType<W.CheckBox>().Single();
+                    toggle.IsChecked=true;toggle.RaiseEvent(new RoutedEventArgs(W.CheckBox.ClickEvent));
+                    var tapBoxes=tapArea.Children.OfType<W.Grid>().Single().Children.OfType<W.TextBox>().ToArray();
+                    tapBoxes[0].Text="8";tapBoxes[1].Text="45";tapBoxes[2].Text="80";
                     inputs[0].Text="24";inputs[5].Text="17";inputs[6].Text="33";
                     name.Text=a;Store(false);
                     var movie=chain.NamedPlan(a).Steps.Single().Movie;
+                    if(!movie.DoubleTap.Enabled||movie.DoubleTap.Low!=8||movie.DoubleTap.High!=45||movie.DoubleTap.Chance!=80)throw new Exception("Double tap persistence");
                     if(movie.Minutes!=24||movie.Explore!=17||movie.Longer!=33)throw new Exception("Movie persistence");
                     chain.DeleteLibrary(a);Load(New(),false);
                 }

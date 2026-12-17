@@ -5,6 +5,7 @@ using System.Collections.Generic;
 
 partial class MultiBridge {
     partial class Chain {
+        static bool NextLabel(string key){return key=="next"||key=="dalej"||key=="balej"||key=="oalej";} 
         internal static PointF? PickerTarget(Bitmap b,bool next){
             string reason;return PickerTarget(b,next,out reason);
         }
@@ -16,15 +17,31 @@ partial class MultiBridge {
             if(b==null||b.Width<320||b.Height<b.Width*1.6)return null;
             int w=b.Width,h=b.Height;
             var words=Reader.Scan(b).Lines.SelectMany(l=>l.Words).Select(t=>new {
-                key=Norm(t.Text),x=(t.BoundingRect.X+t.BoundingRect.Width*.5)/w,
+                key=PromptKey(t.Text),x=(t.BoundingRect.X+t.BoundingRect.Width*.5)/w,
                 y=(t.BoundingRect.Y+t.BoundingRect.Height*.5)/h
             }).ToArray();
-            var header=String.Concat(words.Where(t=>t.x>.27&&t.x<.73&&t.y>.055&&t.y<.14).Select(t=>t.key));
-            if(!header.Contains("newreel")&&!header.Contains("novýreel")){
+            // On busy grids Windows OCR can return no lines for the full frame.
+            if(h<2*w||words.Length==0||!words.Any(t=>t.x<.25&&t.y>.13&&(t.key=="recents"||t.key=="recent"||t.key=="nedavne"||t.key=="posledne"))){
+                foreach(var area in new[]{new Rectangle(0,0,w,(int)(h*.26)),new Rectangle(0,(int)(h*.86),w,(int)(h*.14))}){
+                    using(var band=b.Clone(area,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+                        var more=Reader.Scan(band).Lines.SelectMany(l=>l.Words).Select(t=>new {
+                            key=PromptKey(t.Text),x=(t.BoundingRect.X+t.BoundingRect.Width*.5)/w,
+                            y=(area.Y+t.BoundingRect.Y+t.BoundingRect.Height*.5)/h
+                        }).ToArray();
+                        words=words.Concat(more.Where(e=>!words.Any(t=>t.key==e.key&&Math.Abs(t.y-e.y)<.02))).ToArray();
+                    }
+                }
+            }
+            var middle=String.Concat(words.Where(t=>t.x>.1&&t.x<.9&&t.y>.32&&t.y<.72).Select(t=>t.key));
+            if(middle.Contains("continueediting")||middle.Contains("startnewvideo")||middle.Contains("pokracovatvuprav")||middle.Contains("zacatnovevideo")){
+                reason="Instagram ponúka rozpracovaný Reel. Vyber možnosť ručne.";return null;
+            }
+            var header=String.Concat(words.Where(t=>t.x>.27&&t.x<.73&&t.y>(h>2*w?.055:.035)&&t.y<.14).Select(t=>t.key));
+            if(!header.Contains("newreel")&&!header.Contains("novyreel")&&!header.Contains("novgreel")){
                 reason="Nevidím nadpis New reel.";return null;
             }
             var bars=words.Where(t=>t.x<.25&&t.y>.13&&t.y<.65&&
-                (t.key=="recents"||t.key=="recent"||t.key=="nedávne"||t.key=="posledné")).ToArray();
+                (t.key=="recents"||t.key=="recent"||t.key=="nedavne"||t.key=="posledne")).ToArray();
             if(bars.Length==0){reason="Nevidím album Recents. Skontroluj povolenie prístupu k fotkám.";return null;}
             var bar=bars.OrderBy(t=>t.y).First();
             double yBar=bar.y*h;
@@ -54,10 +71,14 @@ partial class MultiBridge {
                 }
             }
             if(flat<all*.91||glyph<5||glyph>115)return null;
-            bool cancel=words.Any(t=>Math.Abs(t.y*h-yBar)<.046*w&&t.x>.66&&(t.key=="cancel"||t.key=="zrušiť"));
-            bool hasNext=words.Any(t=>t.x>.76&&t.y>.84&&t.y<.964&&(t.key=="next"||t.key=="ďalej"));
+            bool cancel=words.Any(t=>Math.Abs(t.y*h-yBar)<.046*w&&t.x>.66&&(t.key=="cancel"||t.key=="zrusit"||t.key=="zrtßit"||t.key=="zrusif"||t.key=="zruoit"||t.key=="zruoif"));
+            double bottom=h>2*w?.964:.99;
+            bool hasNext=words.Any(t=>t.x>.76&&t.y>.84&&t.y<bottom&&NextLabel(t.key));
             if(!next){
-                if(cancel||hasNext){
+                // Multi-select may be on by default even though no media is selected.
+                var footer=String.Concat(words.Where(t=>t.x>.26&&t.x<.74&&t.y>.89).Select(t=>t.key));
+                bool emptyFooter=footer.Contains("reel")||footer.Contains("filmovepasy");
+                if(hasNext||!emptyFooter&&cancel){
                     reason="Výber už prebieha. Skontroluj médiá ručne.";return null;
                 }
                 reason="";return new PointF(.50f,(float)((top+w*.18)/h));
@@ -65,30 +86,33 @@ partial class MultiBridge {
             // Only the first picker Next. Reject Share, the editor, an
             // unrelated selected cell, or an unconfirmed selection.
             reason="Skontroluj označenie najnovšieho média v Recents.";
-            if(!cancel||words.Any(t=>t.x>.72&&t.y>.83&&(t.key=="share"||t.key=="zdieľať")))return null;
+            if(!cancel||words.Any(t=>t.x>.72&&t.y>.83&&(t.key=="share"||t.key=="zdielat")))return null;
             int white=0;
             for(int x=-5;x<=5;x++)for(int y=-5;y<=5;y++){
                 var c=b.GetPixel((int)(w*(.619+x*.004)),top+(int)(w*(.046+y*.004)));
                 if(c.R>216&&c.G>216&&c.B>216)white++;
             }
             if(white<75)return null;
-            var targets=words.Where(t=>t.x>.76&&t.y>.84&&t.y<.964&&(t.key=="next"||t.key=="ďalej")).ToArray();
+            var targets=words.Where(t=>t.x>.76&&t.y>.84&&t.y<bottom&&NextLabel(t.key)).ToArray();
             reason="Neviem overiť modré tlačidlo Next.";
-            if(targets.Length>1)return null;
+            if(targets.Length>1&&targets.Any(t=>Math.Abs(t.y-targets[0].y)>.03))return null;
             var hit=targets.FirstOrDefault();
             if(hit==null){
                 // High DPI OCR may miss small lettering on a blue button.
-                var crop=new Rectangle((int)(w*.77),(int)(h*.84),(int)(w*.22),(int)(h*.12));
+                double start=h>2*w?.84:.88;
+                var crop=new Rectangle((int)(w*.77),(int)(h*start),(int)(w*.22),(int)(h*(bottom-start)));
                 using(var cut=b.Clone(crop,System.Drawing.Imaging.PixelFormat.Format32bppArgb))
-                using(var scaled=new Bitmap(cut,180,(int)(180.0*cut.Height/cut.Width))){
+                foreach(int scale in new[]{180,125,160,230})
+                using(var scaled=new Bitmap(cut,scale,(int)(scale*(double)cut.Height/cut.Width))){
                     var retry=Reader.Scan(scaled).Lines.SelectMany(l=>l.Words)
-                        .Where(t=>Norm(t.Text)=="next"||Norm(t.Text)=="ďalej").ToArray();
-                    if(retry.Length!=1)return null;
+                        .Where(t=>NextLabel(PromptKey(t.Text))).ToArray();
+                    if(retry.Length!=1)continue;
                     var r=retry[0].BoundingRect;
                     hit=new {key="next",x=(crop.X+(r.X+r.Width*.5)*crop.Width/scaled.Width)/w,
-                                y=(crop.Y+(r.Y+r.Height*.5)*crop.Height/scaled.Height)/h};
+                                y=(crop.Y+(r.Y+r.Height*.5)*crop.Height/scaled.Height)/h};break;
                 }
             }
+            if(hit==null)return null;
             int blue=0;
             for(int x=-8;x<=8;x++)for(int y=-4;y<=4;y++){
                 var c=b.GetPixel((int)Math.Min(w-1,w*(hit.x+x*.006)),(int)(h*hit.y+y*.007*w));
@@ -99,3 +123,6 @@ partial class MultiBridge {
         }
     }
 }
+
+
+

@@ -91,6 +91,36 @@ partial class MultiBridge {
             b.Render(visual);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));
             using(var f=File.Create(name+".png"))png.Save(f);
         }
+        internal void TestInstagramReturn(Phone source){
+            if(!mock||muxPort==27015||!m.group.Checked||tiles.Count!=3)throw new Exception("Group test mode only");
+            var session=m.scrollPositions;
+            var input=BeginInstagramInput(null);
+            Update();
+            if(!m.group.Checked||m.Targets(source).Count!=0)throw new Exception("Shared manual input during navigation");
+            EndInstagramInput(input,false);
+            if(m.Targets(source).Count!=3||session!=m.scrollPositions)throw new Exception("Profile reset group");
+            EndInstagramInput(BeginInstagramInput(null),true);
+            Update();
+            if(!m.group.Checked||m.Targets(source).Count!=1||session!=m.scrollPositions)
+                throw new Exception("Story media mirrored or session lost");
+        }
+        async Task TestFloatingGroup(Tile source){
+            var session=m.scrollPositions;
+            Attach(source,true);ArrangeCards();await Task.Delay(180);
+            if(source.Float.Owner!=null||!source.Pin.IsVisible)throw new Exception("Independent window");
+            source.Pin.IsChecked=true;
+            source.Pin.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.CheckBox.ClickEvent));
+            WindowState=WindowState.Minimized;
+            await Task.Delay(390);Update();
+            if(!source.Float.Topmost||!source.Float.IsVisible||source.Float.WindowState==WindowState.Minimized||
+                m.Targets(source.P).Count!=3||InstagramTargets(null)==null||session!=m.scrollPositions)
+                throw new Exception("Minimized group");
+            await source.P.MockDelay();
+            source.Float.Close();await Task.Delay(220);Update();
+            if(source.Float!=null||WindowState==WindowState.Minimized||!m.group.Checked||session!=m.scrollPositions)
+                throw new Exception("Redock lost group");
+            Console.WriteLine("PASS independent pinned phone, minimized dashboard and group reattach");
+        }
         async Task TestParallelPlans(){
             if(!mock||muxPort==27015||tiles.Count!=3)throw new Exception("Test mode only");
             var hub=m.Studio();
@@ -152,7 +182,7 @@ partial class MultiBridge {
                 a.Choices.IsDropDownOpen=false;
                 Say("Testovacia zostava   •   3 simulované obrazovky   /   kontrola polohy dotykov");
                 UpdateInstagramTools();
-                if(tiles.Values.Any(t=>t.Instagram==null))throw new Exception("Missing Instagram controls");
+                if(tiles.Values.Any(t=>t.Instagram==null||t.IgCommands.Count(c=>Equals(c.Content,"Post reel"))!=2||t.IgCommands.Count(c=>Equals(c.Content,"Post story"))!=2))throw new Exception("Missing Instagram controls");
                 var igPhone=tiles.Values.Single(t=>t.D.Model=="iPhone13,3");
                 if(igPhone.D.Model!="iPhone13,3"||igPhone.Instagram.Visibility!=Visibility.Visible||instagramGroup.Visibility!=Visibility.Collapsed)
                     throw new Exception("IG local controls");
@@ -198,7 +228,7 @@ partial class MultiBridge {
                 m.group.Checked=true;b.P.MockMotion(false);
                 m.calibrated=true;original.MockMotion(true);
                 await Task.Delay(450);
-                await m.phones.Single(p=>p.id==3).MockDelay();
+                await TestFloatingGroup(tiles.Values.Single(t=>t.D.Id==3));
                 m.group.Checked=false;
                 m.Studio().LibraryTests();
                 EditorSmoke(a.D.Identity);

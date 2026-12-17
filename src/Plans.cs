@@ -25,7 +25,7 @@ partial class MultiBridge {
         public long BaseDue;public int RandomMinutes;
         public override string ToString(){return (Armed?new DateTime(Due).ToString("dd.MM HH:mm")+"   ":"")+Name;}
     }
-    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels"};
+    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels","Post reel","Post story"};
     bool manual,executing,loading,fault;
     Label progress;
     TextBox title=new TextBox();
@@ -215,9 +215,11 @@ partial class MultiBridge {
                     case 2:await Instagram();break;
                     case 3:await Delay(s.Seconds*1000);break;
                     case 4:await ReturnHome();break;
+                    case 11:await NavigateInstagram(3);break;
+                    case 10:await NavigateInstagram(2);break;
                     case 9:{
                         var m=s.Movie;
-                        await WatchSaved(m.Minutes,m.Low,m.High,m.Burst,m.Percent,m.Explore,m.Longer);
+                        await WatchSaved(m.Minutes,m.Low,m.High,m.Burst,m.Percent,m.Explore,m.Longer,m.DoubleTap);
                         break;
                     }
                     case 8:await Identity();await Open("popidu");break;
@@ -239,7 +241,10 @@ partial class MultiBridge {
         finally{executing=false;if(plans.Contains(p))Persist();}
     }
     internal static bool PlanTests(){
-        ScheduledMediaTests();
+        var posts=new Plan{Name="Instagram",Steps=new List<Step>{new Step{Op="Post reel"},new Step{Op="Post story"}}};
+        Validate(CopyPlan(posts));
+        if(commands[10]!="Post reel"||commands[11]!="Post story"||!Phone.ClipboardTests())return false;
+        DoubleTapTimer.Tests();ScheduledMediaTests();
         TestMovieOptions();if(!RecoveryTests()||!ScheduleTests())return false;
         var probe=new Plan{Name="Popidu",Steps=new List<Step>{new Step{Op=commands[8],AfterSeconds=5},new Step{Op=commands[4]}}};
         var clone=CopyPlan(probe);Validate(clone);

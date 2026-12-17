@@ -24,14 +24,26 @@ partial class MultiBridge {
         Metadata d;
         return studio!=null && known.TryGetValue(p.id,out d) && studio.InUse(d.Identity) && !studio.AllowManual(p);
     }
+    bool awaitingReels;
+    void ResumeReels(IEnumerable<Phone> selected){
+        if(!awaitingReels||wall.sharedInstagramBusy||!group.Checked)return;
+        var active=selected.ToArray();
+        if(active.Length>=2&&active.Length==list.CheckedItems.Count&&
+            active.All(p=>p!=null&&list.CheckedItems.Contains(p.id)&&!IsTaken(p)&&wall.OnScreen(p)&&p.OnReels())){
+            awaitingReels=false;
+            Note("Reels • spoločné gestá obnovené");
+        }
+    }
     List<Phone> WallTargets(Phone src){
         if(!src.ready||IsTaken(src)||!wall.OnScreen(src))return new List<Phone>();
         if(!group.Checked||!list.CheckedItems.Contains(src.id))return new List<Phone>{src};
+        if(wall.sharedInstagramBusy)return new List<Phone>();
         var a=phones.Where(p=>p.ready&&wall.OnScreen(p)&&list.CheckedItems.Contains(p.id)).ToList();
         if(a.Count!=list.CheckedItems.Count||a.Any(p=>IsTaken(p)||p.navigating||(p.w>p.h)!=(src.w>src.h))){
             Note("Gestá pozastavené. Skontroluj dostupnosť, orientáciu a spustené postupy.");return new List<Phone>();
         }
-        return a;
+        ResumeReels(a);
+        return awaitingReels?new List<Phone>{src}:a;
     }
     static string V5Root{get{return testingRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"iBridgeStudio5");}}
     static void CopySettings(Metadata d){
@@ -51,13 +63,15 @@ partial class MultiBridge {
         Directory.Move(tmp,dest);
     }
     public class Place{
-        public bool Hidden,Detached,Custom; public string ScrollTimes; public bool RandomScroll; public string ScrollMin="3",ScrollMax="5";
+        public DoubleTapOptions CinemaTap=new DoubleTapOptions();
+        public bool Hidden,Detached,Custom,Pinned; public string ScrollTimes; public bool RandomScroll; public string ScrollMin="3",ScrollMax="5";
         public double X,Y,Width,Height,Left,Top,FloatW,FloatH;
         public double Upper=-1,Lower=-1;
         public string Plan,PlanId;
     }
     public class LayoutData{
-        public bool Stagger; public bool SoftMouse=true,TouchRing=true; public int CinemaExplore,CinemaLonger;
+        public bool ReceiveText=true; public bool Stagger; public bool SoftMouse=true,TouchRing=true; public int CinemaExplore,CinemaLonger;
+        public DoubleTapOptions CinemaTap=new DoubleTapOptions();
         public int CinemaMinutes=15,CinemaMin=6,CinemaMax=18,CinemaBurst=10,CinemaPercent=20;
         public bool Calibrated=true,Fast=true;
         public Dictionary<string,Place> Items=new Dictionary<string,Place>();
@@ -98,6 +112,7 @@ partial class MultiBridge {
         LayoutData layout=new LayoutData();
         string layoutFile=Path.Combine(V5Root,"layout.json");
         bool loading,closing,badLayout;
+        WindowState dashboardState=WindowState.Normal;
         string signature="";
         int z=1;
         TextBlock message,info,hint,title;
@@ -113,12 +128,16 @@ partial class MultiBridge {
             internal F.Panel Surface;
             internal Phone P;
             internal Window Float;
+            internal Grid FloatTools;
+            internal W.CheckBox Pin;
             internal W.CheckBox Selected;
-            internal TextBlock State,Size;
+            internal TextBlock State,Size,ScrollHint;
             internal W.Button AddFiles,FileList,ClearFiles,Start,Detach,Hide,Retry;
             internal W.ComboBox Choices;
             internal Grid Instagram;
             internal W.Button CinemaArrow;
+            internal Chain.MovieOptions PlayingSettings;
+            internal string CinemaStatus;
             internal readonly List<W.Button> IgCommands=new List<W.Button>();
             internal string[] Options=new string[0];
             internal bool InFill;
@@ -165,24 +184,24 @@ partial class MultiBridge {
             }
             var heading=T("Instagram   ·   "+target,12,purple,true);
             heading.Margin=new Thickness(9,6,9,7);list.Children.Add(heading);
-            var names=!shared&&tile.D.Model=="iPhone13,3"?new[]{"Reels watch","Profil","Post reel"}:new[]{"Reels watch","Profil"};
-            var tips=new[]{"Prejsť na verejné Reels","Otvoriť vlastný profil","Pripraviť najnovšie médium po prvé Next, bez zverejnenia"};
+            var names=new[]{"Reels watch","Profil","Post reel","Post story"};
+            var tips=new[]{"Prejsť na verejné Reels","Otvoriť vlastný profil","Pripraviť najnovšie médium po prvé Next, bez zverejnenia","Otvoriť Story bez výberu média"};
             for(int i=0;i<names.Length;i++){
                 int action=i;
                 Action invoke=()=>{
                     menu.IsOpen=false;
-                    if(!tools.IsVisible||!tools.IsEnabled||shared!=m.group.Checked||checking||m.Studio().Busy)return;
+                    if(!tools.IsVisible||!tools.IsEnabled||shared!=m.group.Checked)return;
                     InstagramAction(tile,action);
                 };
                 var inline=Btn(names[i],invoke,null,tips[i]+"   ·   "+target);
                 inline.FontSize=12;inline.FontWeight=FontWeights.SemiBold;
-                inline.Padding=new Thickness(shared?10:5,5,shared?10:5,5);
+                inline.Padding=new Thickness(shared?8:4,5,shared?8:4,5);
                 inline.Margin=new Thickness(0,0,4,0);
-                if(i==2){inline.Foreground=Ink("#DBCBFF");inline.Background=Ink("#322951");inline.BorderBrush=Ink("#56427D");}
+                if(i>=2){inline.Foreground=Ink("#DBCBFF");inline.Background=Ink("#322951");inline.BorderBrush=Ink("#56427D");}
                 strip.Children.Add(inline);
                 var item=Btn(names[i],invoke,"Ghost",tips[i]);
                 item.HorizontalContentAlignment=HorizontalAlignment.Left;
-                item.Foreground=i==2?purple:white;list.Children.Add(item);
+                item.Foreground=i>=2?purple:white;list.Children.Add(item);
                 if(!shared){tile.IgCommands.Add(inline);tile.IgCommands.Add(item);}if(i==0)AddCinemaOptions(tile,strip,list,menu);
             }
             var compact=Btn(shared?"IG · Spoločne  ▾":"IG ▾",()=>menu.IsOpen=true,null,"Instagram   ·   "+target);
@@ -194,27 +213,49 @@ partial class MultiBridge {
             compact.IsVisibleChanged+=(s,e)=>{if(!compact.IsVisible)menu.IsOpen=false;};
             tools.IsEnabledChanged+=(s,e)=>{if(!tools.IsEnabled)menu.IsOpen=false;};
             Action adapt=()=>{
-                bool wide=available.ActualWidth>=(shared?345:440);
+                bool wide=available.ActualWidth>=(shared?410:303);
                 strip.Visibility=wide?Visibility.Visible:Visibility.Collapsed;
                 compact.Visibility=wide?Visibility.Collapsed:Visibility.Visible;
             };
             available.SizeChanged+=(s,e)=>adapt();adapt();
             return tools;
         }
+        // The studio-wide Busy flag also includes unrelated phones. Reserve
+        // only the addressed phone(s), except during a global transfer or job.
+        bool CanUseInstagram(Tile t){
+            var hub=m.studio;
+            var p=t.P;
+            Metadata d;
+            return !checking&&!loading&&!closing&&hub!=null&&!hub.running&&!hub.sending&&
+                IgModel(t.D.Model)&&p!=null&&!p.IsDisposed&&p.ready&&!p.navigating&&p.h>p.w&&
+                p.id==t.D.Id&&m.known.TryGetValue(p.id,out d)&&d.Identity==t.D.Identity&&OnScreen(p)&&
+                !hub.InUse(t.D.Identity)&&!cinemaRuns.ContainsKey(p);
+        }
+        Tile[] InstagramTargets(Tile only){
+            if(m.group.Checked!=(only==null)||only==null&&sharedInstagramBusy)return null;
+            if(only!=null)return tiles.Values.Contains(only)&&CanUseInstagram(only)?new[]{only}:null;
+            var selected=tiles.Values.Where(t=>t.Selected.IsChecked==true&&!t.Pos.Hidden).ToArray();
+            return selected.Length>=2&&selected.Length==m.list.CheckedItems.Count&&
+                selected.All(t=>CanUseInstagram(t)&&m.list.CheckedItems.Contains(t.D.Id))?selected:null;
+        }
         void UpdateInstagramTools(){
-            bool grouped=m.group.Checked,selected=false;
-            bool available=!checking&&!loading&&!closing&&m.studio!=null&&!m.studio.Busy;
+            bool grouped=m.group.Checked;
+            if(grouped&&m.awaitingReels)m.ResumeReels(tiles.Values.Where(t=>t.Selected.IsChecked==true&&!t.Pos.Hidden).Select(t=>t.P));
             foreach(var t in tiles.Values){
                 if(t.Instagram==null)continue;
-                bool active=t.P!=null&&!t.P.IsDisposed&&t.P.ready&&!t.P.navigating&&OnScreen(t.P)&&t.P.h>t.P.w;
+                bool playing=Playing(t),available=CanUseInstagram(t);
                 t.Instagram.Visibility=grouped?Visibility.Collapsed:Visibility.Visible;
-                t.Instagram.IsEnabled=active&&(available||CinemaRunning);
-                foreach(var command in t.IgCommands)command.IsEnabled=!CinemaRunning;
-                t.CinemaArrow.Foreground=CinemaRunning?green:purple;
-                if(active&&t.Selected.IsChecked==true)selected=true;
+                t.ScrollHint.Visibility=grouped?Visibility.Visible:Visibility.Collapsed;
+                if(grouped)t.ScrollHint.Text=t.Selected.IsChecked!=true||t.P==null?"Mimo skupiny":
+                    sharedInstagramBusy?(Playing(t)?"Sledovanie Reels":"Instagram…"):
+                    m.awaitingReels?"Samostatne do návratu na Reels":t.P.ScrollLabel();
+                t.Instagram.IsEnabled=available||playing;
+                foreach(var command in t.IgCommands)command.IsEnabled=available;
+                t.CinemaArrow.Foreground=playing?green:purple;
             }
-            instagramGroup.Visibility=grouped&&selected?Visibility.Visible:Visibility.Collapsed;
-            instagramGroup.IsEnabled=available&&selected;UpdateCinemaTools();
+            instagramGroup.Visibility=grouped?Visibility.Visible:Visibility.Collapsed;
+            instagramGroup.IsEnabled=grouped&&(Playing(null)||InstagramTargets(null)!=null);
+            UpdateCinemaTools();
         }
         void Say(string s){if(message!=null){message.Text=s;message.ToolTip=s;}}
         void LoadLayout(){
@@ -225,7 +266,7 @@ partial class MultiBridge {
                     layout=d;
                 }
             }catch{badLayout=true;}
-            m.speed.Checked=layout.Fast;m.calibrated=layout.Calibrated;m.softMouse=layout.SoftMouse;m.showTouchRing=layout.TouchRing;m.stagger=layout.Stagger;
+            m.receiveText=layout.ReceiveText;m.speed.Checked=layout.Fast;m.calibrated=layout.Calibrated;m.softMouse=layout.SoftMouse;m.showTouchRing=layout.TouchRing;m.stagger=layout.Stagger;
         }
         void Save(){
             if(badLayout||live)return;
@@ -242,6 +283,8 @@ partial class MultiBridge {
             Width=Math.Min(1490,SystemParameters.WorkArea.Width);Height=Math.Min(950,SystemParameters.WorkArea.Height);
             MinWidth=940;MinHeight=620;WindowStartupLocation=WindowStartupLocation.CenterScreen;
             if(!mock&&!live)WindowState=WindowState.Maximized;
+            dashboardState=WindowState;
+            StateChanged+=(s,e)=>{if(WindowState!=WindowState.Minimized)dashboardState=WindowState;};
             var shell=GridOf("68,80,*,44","*");Content=shell;
             var bar=GridOf("*","Auto,*,Auto");bar.Margin=new Thickness(24,0,14,0);
             At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   5.9",11,purple,true)));
@@ -295,7 +338,18 @@ partial class MultiBridge {
                 if(badLayout)Say("Rozloženie je poškodené. Používam predvolené hodnoty bez prepísania súboru.");
             }catch(Exception err){Console.WriteLine(err);if(mock||live)System.Windows.Application.Current.Shutdown(3);else Say(err.Message);}
         }
-        internal bool OnScreen(Phone p){return tiles.Values.Any(t=>t.P==p&&!t.Pos.Hidden&&(t.Float==null||t.Float.WindowState!=WindowState.Minimized));}
+        bool TileVisible(Tile t){
+            return !t.Pos.Hidden&&(t.Float??this).WindowState!=WindowState.Minimized;
+        }
+        bool VisibleGroup(){
+            return m.group.Checked&&tiles.Values.Any(t=>t.Selected.IsChecked==true&&TileVisible(t));
+        }
+        // A visible group member can drive the other selected phones from a
+        // detached window even with the whole dashboard minimized.
+        bool ActiveTile(Tile t){
+            return TileVisible(t)||(!t.Pos.Hidden&&t.Selected.IsChecked==true&&VisibleGroup());
+        }
+        internal bool OnScreen(Phone p){return tiles.Values.Any(t=>t.P==p&&ActiveTile(t));}
         bool checking;
         static string Scene(string raw){
             string t=Clean(raw);
@@ -409,10 +463,10 @@ partial class MultiBridge {
             Place pos;if(!layout.Items.TryGetValue(d.Identity,out pos))layout.Items[d.Identity]=pos=new Place();
             t.Pos=pos;
             if(pos.Upper>=0&&pos.Upper<=.4&&pos.Lower>=0&&pos.Lower<=.4)m.SetInsets(d.Id,pos.Upper,pos.Lower);
-            var g=GridOf("40,*,48,34,25","*");
+            var g=GridOf("Auto,*,48,34,25","*");
             t.Card=Box(g,new LinearGradientBrush((C)ColorConverter.ConvertFromString("#1B1F30"),(C)ColorConverter.ConvertFromString("#121520"),105),16,12);
             t.Card.BorderBrush=Ink("#383D56");t.Card.MinWidth=260;t.Card.MinHeight=360;
-            var head=GridOf("*","Auto,*,Auto");At(g,head);
+            var head=GridOf("37,Auto,Auto","Auto,*,Auto");At(g,head);
             t.Selected=new W.CheckBox{IsChecked=true,VerticalAlignment=VerticalAlignment.Center,ToolTip="Vybrať pre skupinové akcie"};
             t.Selected.Click+=(s,e)=>{Pick(t);Update();};At(head,t.Selected);
             var handle=GridOf("*","*");handle.Cursor=Cursors.SizeAll;handle.Background=Brushes.Transparent;
@@ -424,10 +478,17 @@ partial class MultiBridge {
             foreach(FrameworkElement el in buttons.Children)el.Margin=new Thickness(0);
             if(IgModel(d.Model)){
                 foreach(W.Button mini in buttons.Children)mini.Padding=new Thickness(4,7,4,7);
+                // Keep the USB preview size stable when switching group controls.
+                head.RowDefinitions[1].Height=new GridLength(32);
+                t.ScrollHint=T("",12,purple,true);t.ScrollHint.HorizontalAlignment=HorizontalAlignment.Center;
+                At(head,t.ScrollHint,1);Grid.SetColumnSpan(t.ScrollHint,3);
                 t.Instagram=InstagramTools(t,head);
-                buttons.Children.Insert(0,t.Instagram);
+                At(head,t.Instagram,1);Grid.SetColumnSpan(t.Instagram,3);
+                t.Instagram.HorizontalAlignment=HorizontalAlignment.Center;
             }
             At(head,buttons,0,2);
+            t.FloatTools=FloatingTools(t);
+            At(head,t.FloatTools,2);Grid.SetColumnSpan(t.FloatTools,3);
             t.Host=new WindowsFormsHost{Margin=new Thickness(0,6,0,4)};
             t.Surface=new F.Panel{BackColor=System.Drawing.Color.Black};
             t.Host.Child=t.Surface;At(g,t.Host,1);
@@ -494,18 +555,54 @@ partial class MultiBridge {
                 Position(a[i]);
             }
         }
-        void Unparent(Tile t){
-            m.CancelTouches();
+        void ShowDashboard(){
+            if(WindowState==WindowState.Minimized)WindowState=dashboardState;
+            Activate();
+        }
+        Grid FloatingTools(Tile t){
+            var bar=GridOf("35","Auto,*,Auto");bar.Visibility=Visibility.Collapsed;
+            t.Pin=new W.CheckBox{Content="Navrchu",ToolTip="Ponechať iPhone vždy navrchu",
+                IsChecked=t.Pos.Pinned,FontSize=12,Padding=new Thickness(5,0,0,0),VerticalAlignment=VerticalAlignment.Center};
+            t.Pin.Click+=(s,e)=>{
+                if(t.Float==null)return;
+                t.Float.Topmost=t.Pos.Pinned=t.Pin.IsChecked==true;
+                Save();
+            };
+            At(bar,t.Pin);
+            var dash=Btn("Dashboard",()=>{
+                if(WindowState==WindowState.Minimized)ShowDashboard();
+                else WindowState=WindowState.Minimized;
+            },null,"Minimalizovať alebo obnoviť dashboard");
+            dash.FontSize=12;dash.Padding=new Thickness(5,5,5,5);
+            At(bar,dash,0,2);
+            if(IgModel(t.D.Model)){
+                var space=new Grid{Width=101,HorizontalAlignment=HorizontalAlignment.Center};At(bar,space,0,1);
+                var tools=InstagramTools(null,space);
+                tools.SetBinding(VisibilityProperty,new System.Windows.Data.Binding("Visibility"){Source=instagramGroup});
+                tools.SetBinding(IsEnabledProperty,new System.Windows.Data.Binding("IsEnabled"){Source=instagramGroup});
+                space.Children.Add(tools);
+            }
+            return bar;
+        }
+        void Unparent(Tile t,bool moving=false){
+            // A reparent changes the mouse bounds but not the USB session.
+            // Preserve delayed swipes, whose coordinates are already native.
+            if(!moving)m.CancelTouches();else if(t.P!=null)t.P.Release();
             if(t.Float!=null){var f=t.Float;t.Float=null;f.Content=null;f.Close();}
             desk.Children.Remove(t.Card);
         }
         void Attach(Tile t,bool floating){
-            Unparent(t);
+            bool redocking=t.Float!=null&&!floating;
+            Unparent(t,true);
             var p=t.Pos;p.Hidden=false;p.Detached=floating;
+            t.FloatTools.Visibility=floating?Visibility.Visible:Visibility.Collapsed;
             if(!floating){
                 desk.Children.Add(t.Card);t.Detach.Content="\uE8A7";Position(t);
+                if(redocking&&WindowState==WindowState.Minimized)ShowDashboard();
             }else{
-                var f=new Window{Title=t.D.Name+"   /   iBridge",Owner=this,MinWidth=295,MinHeight=430,Width=Math.Max(330,p.FloatW>0?p.FloatW:390),Height=Math.Max(460,p.FloatH>0?p.FloatH:Math.Min(830,SystemParameters.WorkArea.Height)),Background=night,Foreground=white};
+                // Owned windows would disappear when Windows minimizes the dashboard.
+                var f=new Window{Title=t.D.Name+"   /   iBridge",Topmost=p.Pinned,ShowInTaskbar=true,MinWidth=295,MinHeight=460,Width=Math.Max(295,p.FloatW>0?p.FloatW:390),Height=Math.Max(460,p.FloatH>0?p.FloatH:Math.Min(830,SystemParameters.WorkArea.Height)),Background=night,Foreground=white,UseLayoutRounding=true};
+                f.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape){m.CancelTouches();m.Studio().StopAll();}};
                 t.Float=f;t.Card.Width=t.Card.Height=double.NaN;t.Detach.Content="\uE923";
                 f.WindowStartupLocation=WindowStartupLocation.Manual;
                 var area=SystemParameters.WorkArea;
@@ -569,8 +666,7 @@ partial class MultiBridge {
                 bool online=t.P.ready&&!t.P.IsDisposed;
                 if(online)ready++;
                 bool busy=st.InUse(key);UpdateFiles(t,busy);
-                bool shown=!t.Pos.Hidden&&(t.Float==null?WindowState!=WindowState.Minimized:t.Float.WindowState!=WindowState.Minimized);
-                t.P.SetPreviewEnabled(shown||busy||libraryView!=null);
+                t.P.SetPreviewEnabled(ActiveTile(t)||busy||libraryView!=null);
                 string msg=st.QuickStatus(key);
                 t.Retry.Visibility=online&&!busy&&st.CanRetry(key)?Visibility.Visible:Visibility.Collapsed;
                 if(t.Retry.Visibility==Visibility.Visible)t.Retry.ToolTip=st.RetryDescription(key);
@@ -601,7 +697,7 @@ partial class MultiBridge {
                     n++;valid&=online&&!busy&&t.Options.Length>0&&t.Choices.SelectedIndex>=0;
                 }
             }
-            if(m.group.Checked&&(n<2||tiles.Values.Any(t=>t.Selected.IsChecked==true&&!t.Pos.Hidden&&(!t.P.ready||m.IsTaken(t.P)))))m.group.Checked=false;
+            if(m.group.Checked&&(n<2||tiles.Values.Any(t=>t.Selected.IsChecked==true&&!t.Pos.Hidden&&(!t.P.ready||!sharedInstagramBusy&&m.IsTaken(t.P)))))m.group.Checked=false;
             UpdateInstagramTools();
             if(!checking){sync.IsChecked=m.group.Checked;sync.IsEnabled=n>=2;}
             run.Content="▶   Spustiť vybrané  ("+n+")";run.IsEnabled=n>0&&valid;
@@ -617,6 +713,8 @@ partial class MultiBridge {
             var fast=new W.CheckBox{Content="Rýchly prenos obrazu  ·  16 bitov",IsChecked=layout.Fast,Margin=new Thickness(0,20,0,10)};
             var pwd=new PasswordBox{Password=m.password.Text,MaxLength=8,Width=200};
             panel.Children.Add(Btn("Reels · Odstup posunov",DelayDialog,"Ghost"));panel.Children.Add(fast);panel.Children.Add(Row(T("Heslo VNC  ·  len počas relácie",13,muted),pwd));
+            var receive=new W.CheckBox{Content="Kopírovať text z iPhonov do schránky Windows",IsChecked=layout.ReceiveText,Margin=new Thickness(0,12,0,0)};
+            panel.Children.Add(receive);
             var calibrated=new W.CheckBox{Content="Prispôsobiť hornú a spodnú lištu pri ovládaní na výšku",IsChecked=m.calibrated,Margin=new Thickness(0,22,0,12)};
             panel.Children.Add(calibrated);
             var prompt=T("Hodnoty sú odhady pre každý model v percentách výšky displeja. Pri odlišnom rozložení obrazoviek vypni spoločné gestá.",13,muted);
@@ -638,6 +736,7 @@ partial class MultiBridge {
                 m.CancelTouches();
                 bool reconnect=layout.Fast!=fast.IsChecked.Value||m.password.Text!=pwd.Password;
                 m.password.Text=pwd.Password;layout.Fast=m.speed.Checked=fast.IsChecked.Value;
+                layout.ReceiveText=m.receiveText=receive.IsChecked==true;
                 layout.Calibrated=m.calibrated=calibrated.IsChecked.Value;
                 foreach(var pair in rows){
                     var t=pair.Key;var a=pair.Value;

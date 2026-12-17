@@ -9,7 +9,7 @@ partial class MultiBridge {
         // Painted only on the preview, never in the RFB bitmap or OCR snapshots.
         readonly Timer ringFade=new Timer{Interval=24};
         PointF ringPosition;
-        bool ringVisible,ringPressed;
+        bool ringVisible,ringPressed,suppressReplayRing;
         int ringRelease;
         Rectangle ringLast;
         void InstallRing(){
@@ -25,7 +25,7 @@ partial class MultiBridge {
         }
         int RingAge(){return ringPressed?0:unchecked(Environment.TickCount-ringRelease);}
         void ShowRingPacket(byte[] packet){
-            if(packet.Length<6||packet[0]!=5||packet.Length%6!=0||!host.showTouchRing||
+            if(suppressReplayRing||packet.Length<6||packet[0]!=5||packet.Length%6!=0||!host.showTouchRing||
                 !ready||w<2||h<2||!box.IsHandleCreated||box.IsDisposed||box.InvokeRequired||!box.Visible)return;
             var at=packet.Length-6;
             int mask=packet[at+1];

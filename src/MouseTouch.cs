@@ -65,6 +65,10 @@ partial class MultiBridge {
             if(held==s&&s.Origin==this&&s.Press!=null&&s.Press.Take())
                 BroadcastTouch(s.Press.Down);
         }
+        void MouseTouchUp(Point where){
+            if(held!=null&&held.Origin==this&&held.Buffer)MoveTouch(where);
+            MouseTouchUp();
+        }
         void MouseTouchUp(){
             var s=held;
             if(s==null)return;

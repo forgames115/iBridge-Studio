@@ -93,7 +93,12 @@ partial class MultiBridge : Form {
     partial class Phone:Form{
         internal int id;
         MultiBridge host;
-        PictureBox box=new PictureBox{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Black};
+        // Make this hosted WinForms surface an actual keyboard target. Plain
+        // PictureBox does not participate in selection inside WindowsFormsHost.
+        sealed class PhoneImage:PictureBox {
+            internal PhoneImage(){SetStyle(ControlStyles.Selectable,true);TabStop=true;}
+        }
+        PictureBox box=new PhoneImage{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Black};
         NetworkStream net;
         TcpClient client;
         volatile bool closed;
@@ -224,11 +229,11 @@ partial class MultiBridge : Form {
             host=parent;id=number;Text="USB "+id+"  •  pripájam";
             ClientSize=new Size(325,Math.Min(620,Screen.PrimaryScreen.WorkingArea.Height-95));
             Controls.Add(box);AddNavigation();KeyPreview=true;EnablePaste();InstallRing();
-            box.MouseDown+=(o,e)=>StartTouch(e,false);
+            box.MouseDown+=(o,e)=>{CancelClipboardKeys();box.Focus();StartTouch(e,false);};
             box.MouseMove+=(o,e)=>MoveTouch(e.Location);
             box.Resize+=(o,e)=>Release();
             box.VisibleChanged+=(o,e)=>{if(!box.Visible)Release();};
-            box.MouseUp+=(o,e)=>MouseTouchUp();
+            box.MouseUp+=(o,e)=>MouseTouchUp(e.Location);
             box.MouseCaptureChanged+=(o,e)=>{if(!box.Capture)Release();};
             Deactivate+=(o,e)=>Release();
             box.MouseWheel+=(o,e)=>StartTouch(e,true);
@@ -313,11 +318,11 @@ partial class MultiBridge : Form {
             Write(new byte[]{1});var init=Take(20);w=U(init,0);h=U(init,2);Take(Number());
             if(fast){
                 Write(new byte[]{0,0,0,0,16,16,0,1,0,31,0,63,0,31,11,5,0,0,0,0});
-                Write(new byte[]{2,0,0,4,0,0,0,6,0,0,0,0,255,255,255,33,255,255,255,1});
+                Write(new byte[]{2,0,0,5,0,0,0,6,0,0,0,0,255,255,255,33,255,255,255,1,192,161,229,206});
                 return;
             }
             Write(new byte[]{0,0,0,0,32,24,0,1,0,255,0,255,0,255,16,8,0,0,0,0});
-            Write(new byte[]{2,0,0,2,0,0,0,0,255,255,255,33});
+            Write(new byte[]{2,0,0,3,0,0,0,0,255,255,255,33,192,161,229,206});
         }
         void Request(bool incremental){Write(new byte[]{3,(byte)(incremental?1:0),0,0,0,0,Hi(w),Lo(w),Hi(h),Lo(h)});}
         string StreamPhone(){
@@ -330,7 +335,7 @@ partial class MultiBridge : Form {
                 while(!closed){
                     Fill(net,header,0,1);int kind=header[0];
                     if(kind==2)continue;
-                    if(kind==3){Take(3);Take(Number());continue;}
+                    if(kind==3){Take(3);ReadClipboard(Number());continue;}
                     if(kind!=0)throw new IOException("RFB správa "+kind);
                     Fill(net,header,0,3);int count=U(header,1);bool resize=false;
                     while(count-->0){
@@ -577,6 +582,8 @@ asyncio.run(send())");
         list.ItemCheck+=(o,e)=>{if(e.CurrentValue!=e.NewValue)group.Checked=false;};
         group.CheckedChanged+=(o,e)=>{
             ClearScrolls();
+            scrollPositions=new ScrollPositions();
+            awaitingReels=false;
             foreach(var p in phones.ToArray())p.Release();
             group.ForeColor=group.Checked?accent:Color.White;
             Note(group.Checked?"Spoločné gestá sú zapnuté pre označené zariadenia. Skontroluj rozloženie displejov.":"Každé okno ovláda iba svoj iPhone.");
