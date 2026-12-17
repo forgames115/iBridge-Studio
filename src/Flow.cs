@@ -43,13 +43,19 @@ partial class MultiBridge {
         }
         internal Task ReloadContainers(){return Work(Sync);}
         internal Task CalibrateIcon(){return Work(Calibrate);}
-        internal Task RunPlan(Plan p){
+        internal Task RunPlan(Plan p,Attachments batch=null){
             if(!Busy)ResetFailure();
             if(p==null)throw new IOException("Chýba postup.");
             Validate(p);
             CheckMovieDevice(p);if(p.Steps.Any(s=>s.Op==commands[7])&&!Calibrated)
                 throw new IOException(meta.Name+" • Nastav ikonu Reels v dolnej lište Instagramu.");
-            var snapshot=CopyPlan(p);return Work(()=>Execute(snapshot));
+            var snapshot=CopyPlan(p);
+            if(batch!=null){
+                // Dashboard picks are independent of recurring schedule attachments.
+                snapshot.ScheduledFiles=batch.Snapshot();
+                if(snapshot.ScheduledFiles.Length>0)return Work(()=>ExecuteScheduled(snapshot,batch));
+            }
+            return Work(()=>Execute(snapshot));
         }
         async Task Work(Func<Task> action){
             if(IsDisposed||Disposing)throw new OperationCanceledException();

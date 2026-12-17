@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -46,7 +46,7 @@ partial class MultiBridge {
             }
             await verify();
         }
-        async Task ExecuteScheduled(Plan p){
+        async Task ExecuteScheduled(Plan p,Attachments batch=null){
             if(p.ScheduledFiles!=null&&p.ScheduledFiles.Length>0){
                 int done=0;
                 try{
@@ -70,10 +70,18 @@ partial class MultiBridge {
                             token.ThrowIfCancellationRequested();
                             Upload(id,path,(bytes,total)=>token.ThrowIfCancellationRequested());
                         },token);
-                    },count=>done=count);
+                    },count=>{
+                        done=count;
+                        if(batch!=null)batch.Remove(files[count-1]);
+                    });
                     Check();
                 }catch(Exception e){
                     p.State="Prenos zastavený • potvrdené "+done+" • "+e.Message;
+                    if(batch!=null){
+                        if(e is UncertainUploadException&&done<p.ScheduledFiles.Length)batch.Uncertain=p.ScheduledFiles[done];
+                        if(e is OperationCanceledException)throw;
+                        throw new IOException(p.State,e);
+                    }
                     // Do not let a daily job repeat an uncertain or partly delivered batch.
                     if(done>0||e is UncertainUploadException)p.Armed=false;
                     ScheduleRevision++;
@@ -99,6 +107,18 @@ partial class MultiBridge {
                 var copy=CopyPlan(p);
                 if(copy.ScheduledFiles.Length!=1||copy.ScheduledFiles[0]!=path||ReferenceEquals(copy.ScheduledFiles,paths))
                     throw new Exception("Schedule attachment persistence");
+                var other=Path.Combine(dir,"second.png");
+                File.WriteAllBytes(other,new byte[]{3,4});
+                try{
+                    var batch=new Attachments();var separate=new Attachments();
+                    batch.Add(new[]{path,path,other});separate.Add(new[]{other});
+                    var list=batch.Snapshot();
+                    if(list.Length!=2||separate.Snapshot().Length!=1)throw new Exception("Attachment isolation");
+                    batch.Remove(list[0]);batch.Uncertain=other;
+                    try{batch.Snapshot();throw new Exception("Unconfirmed batch retried");}catch(IOException){}
+                    batch.Remove(other);
+                    if(batch.Snapshot().Length!=0||separate.Snapshot().Length!=1||list.Length!=2)throw new Exception("Attachment consumption");
+                }finally{File.Delete(other);}
                 int verified=0,prepared=0,delivered=0,confirmed=0;
                 Func<Task> verify=()=>{verified++;return Task.FromResult(true);};
                 Func<Task> prepare=()=>{prepared++;return Task.FromResult(true);};

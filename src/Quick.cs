@@ -140,7 +140,7 @@ partial class MultiBridge {
                 if(phone==null)throw new IOException("Najprv pripoj živý obraz.");
                 if(phone.navigating||phone.w>=phone.h)throw new IOException("Počkaj na dokončenie gesta a otoč iPhone na výšku.");
                 StepStatus(identity,"Overujem pripojenie…");
-                await v.C.RunPlan(plan);
+                await v.C.RunPlan(plan,PendingFiles(identity));
                 SetResult(v,v.C.ReelsConfirmed&&plan.Steps.Last().Op=="Otvoriť Reels"?"Reels overené • ručné ovládanie":"Hotovo · ručné ovládanie");
             }catch(OperationCanceledException){SetResult(v,"Zastavené · ručné ovládanie");}
             catch(Exception e){SetResult(v,"Chyba · "+e.Message);}

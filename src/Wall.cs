@@ -71,7 +71,7 @@ partial class MultiBridge {
         }
         if(!test&&!live){
             using(var old=new System.Threading.Mutex(false,"Local\\iBridgeStudioPC")){
-                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 5.8.");return 1;}}catch(System.Threading.AbandonedMutexException){}
+                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 5.9.");return 1;}}catch(System.Threading.AbandonedMutexException){}
                 return StartDesktop(false,false);
             }
         }
@@ -115,7 +115,7 @@ partial class MultiBridge {
             internal Window Float;
             internal W.CheckBox Selected;
             internal TextBlock State,Size;
-            internal W.Button Start,Detach,Hide,Retry;
+            internal W.Button AddFiles,FileList,ClearFiles,Start,Detach,Hide,Retry;
             internal W.ComboBox Choices;
             internal Grid Instagram;
             internal W.Button CinemaArrow;
@@ -237,14 +237,14 @@ partial class MultiBridge {
         }
         internal Wall(MultiBridge bridge,bool simulate,bool check){
             m=bridge;mock=simulate;live=check;LoadLayout();
-            Title="iBridge Studio 5.8   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+            Title="iBridge Studio 5.9   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
             Foreground=white;Background=night;UseLayoutRounding=true;
             Width=Math.Min(1490,SystemParameters.WorkArea.Width);Height=Math.Min(950,SystemParameters.WorkArea.Height);
             MinWidth=940;MinHeight=620;WindowStartupLocation=WindowStartupLocation.CenterScreen;
             if(!mock&&!live)WindowState=WindowState.Maximized;
             var shell=GridOf("68,80,*,44","*");Content=shell;
             var bar=GridOf("*","Auto,*,Auto");bar.Margin=new Thickness(24,0,14,0);
-            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   5.8",11,purple,true)));
+            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   5.9",11,purple,true)));
             var nav=Row(Btn("Postupy",()=>EditLibrary(null),"Ghost"),Btn("Plánovač",OpenScheduleBoard,"Ghost"),Btn("Médiá",()=>m.Studio().ShowMedia(),"Ghost"),Btn("Filza",()=>m.Import(true),"Ghost","Odoslať súbory na označené zariadenia cez USB"),Btn("Nastavenia",Settings,"Ghost"));
             nav.HorizontalAlignment=HorizontalAlignment.Center;At(bar,nav,0,1);
             info=T("USB   ·   hľadám zariadenia",12,muted);
@@ -409,7 +409,7 @@ partial class MultiBridge {
             Place pos;if(!layout.Items.TryGetValue(d.Identity,out pos))layout.Items[d.Identity]=pos=new Place();
             t.Pos=pos;
             if(pos.Upper>=0&&pos.Upper<=.4&&pos.Lower>=0&&pos.Lower<=.4)m.SetInsets(d.Id,pos.Upper,pos.Lower);
-            var g=GridOf("40,*,48,25","*");
+            var g=GridOf("40,*,48,34,25","*");
             t.Card=Box(g,new LinearGradientBrush((C)ColorConverter.ConvertFromString("#1B1F30"),(C)ColorConverter.ConvertFromString("#121520"),105),16,12);
             t.Card.BorderBrush=Ink("#383D56");t.Card.MinWidth=260;t.Card.MinHeight=360;
             var head=GridOf("*","Auto,*,Auto");At(g,head);
@@ -439,7 +439,7 @@ partial class MultiBridge {
             At(controls,t.Choices);
             t.Start=Btn("▶",()=>{if(m.Studio().InUse(d.Identity))m.Studio().QuickStop(d.Identity);else if(t.Options.Length==0)EditLibrary(d.Identity);else Launch(t);},"Primary","Spustiť vybraný postup");
             t.Start.MinWidth=44;At(controls,t.Start,0,2);
-            var bottom=GridOf("*","*,Auto,19");At(g,bottom,3);
+            var bottom=GridOf("*","*,Auto,19");At(g,bottom,4);FileRow(t,g);
             t.State=T("Pripájam…",12,muted);t.Size=T("",11,muted);At(bottom,t.State);At(bottom,t.Size,0,1);
             var thumb=new Thumb{Cursor=Cursors.SizeNWSE,Background=Brushes.Transparent,ToolTip="Zmeniť veľkosť"};
             var mark=T("◢",11,muted);mark.HorizontalAlignment=HorizontalAlignment.Right;mark.IsHitTestVisible=false;
@@ -568,7 +568,7 @@ partial class MultiBridge {
                 }
                 bool online=t.P.ready&&!t.P.IsDisposed;
                 if(online)ready++;
-                bool busy=st.InUse(key);
+                bool busy=st.InUse(key);UpdateFiles(t,busy);
                 bool shown=!t.Pos.Hidden&&(t.Float==null?WindowState!=WindowState.Minimized:t.Float.WindowState!=WindowState.Minimized);
                 t.P.SetPreviewEnabled(shown||busy||libraryView!=null);
                 string msg=st.QuickStatus(key);
@@ -605,7 +605,7 @@ partial class MultiBridge {
             UpdateInstagramTools();
             if(!checking){sync.IsChecked=m.group.Checked;sync.IsEnabled=n>=2;}
             run.Content="▶   Spustiť vybrané  ("+n+")";run.IsEnabled=n>0&&valid;
-            run.ToolTip="Spustiť uložené postupy bez súborov. Prenos pred spustením nastavíš v Médiách.";ToolTipService.SetShowOnDisabled(run,true);
+            run.ToolTip="Na každom iPhone najprv preniesť jeho prílohy, potom spustiť vybraný postup.";ToolTipService.SetShowOnDisabled(run,true);
             info.Text=ready+" / "+tiles.Count+"   pripojené";
             info.Foreground=ready>0?green:muted;
         }

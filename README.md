@@ -1,4 +1,10 @@
-﻿# iBridge Studio 5.8 pre Windows
+﻿# iBridge Studio 5.9 pre Windows
+
+## Prílohy pod iPhonom
+
+Pod výberom postupu stlač + Pridať súbor. Vyber jednu alebo viac fotiek či videí. Kliknutím na počet príloh môžeš odobrať jednotlivé položky, krížikom vyprázdniš výber telefónu. Spusti postup cez jeho šípku alebo cez Spustiť vybrané. Každý iPhone čaká na potvrdenie svojich súborov cez iBridge Photos a potom pokračuje vybraným postupom. Pri chybe sa postup na danom telefóne nespustí. Pri chýbajúcom potvrdení skontroluj Fotky pred opakovaním.
+
+Výber platí v aktuálnej relácii. Po potvrdení sa súbor z výberu automaticky odoberie. Pôvodný súbor v počítači zostáva. Prílohy v Plánovači aj výber v Médiách sú samostatné.
 
 ## Odstup ručných posunov na Reels
 
@@ -28,7 +34,7 @@ Pri každom kroku, za ktorým nasleduje ďalší, vyber čas vpravo. Hneď zname
 
 ## Plynulejšie ovládanie
 
-Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.8. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
+Po aktualizácii zatvor pôvodné okno a program znova spusti. Vľavo hore sa zobrazí STUDIO 5.9. V Nastaveniach nechaj pre rýchly prenos zapnutý 16-bitový režim. Druhý režim používa 32-bitový obraz s väčším objemom prenášaných dát. Program vyberá veľkosť náhľadu podľa viditeľnej plochy, pri automatizácii zachováva detail na čítanie textu. Skryté panely šetria vykresľovanie a zachovávajú spojenie.
 
 V hlavnom menu sú Postupy, Médiá, Filza a Nastavenia. Kombinovanú akciu nájdeš v Médiách. Pred jej spustením vyber na dashboarde telefóny aj ich postupy.
 
