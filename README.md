@@ -1,4 +1,12 @@
-﻿# iBridge Studio 5.9 pre Windows
+﻿# iBridge Studio 6.0 pre Windows
+
+## Zostavenie a Advanced Touch
+
+Pre verziu 6.0 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
+
+V Nastaveniach otvor Advanced Touch a zapni Náhodnú vizuálnu odozvu. Od a Do nastavujú veľkosť odchýlky v percentách (0 až 30). Každý dotyk má vlastnú veľkosť krúžku, intenzitu výplne a dobu doznievania. Pri vypnutí zostane pevný vzhľad. Pre zobrazenie zapni krúžok dotyku. Tieto vizuálne efekty nemenia vstup do iPhonu.
+
+Plánovač obsahuje týždenný kalendár. Potiahni kartu na deň a potvrď čas. Pri denných postupoch sa presúva začiatok série. Kontrola súbehu na jednom telefóne pracuje s odhadom trvania. Podmienka pri kroku určuje, či ho spustiť alebo preskočiť. Pri výpadku sa obnovuje pripojenie, prerušený postup sa automaticky neopakuje.
 
 ## Prílohy pod iPhonom
 

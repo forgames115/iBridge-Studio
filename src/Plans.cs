@@ -11,7 +11,7 @@ partial class MultiBridge {
     partial class Chain {
     public class Step {
         public string Op="",Target="";
-        public int Seconds,AfterSeconds;
+        public int Seconds,AfterSeconds,Condition;
         public MovieOptions Movie;
         internal Step CloneStep(){var clone=(Step)MemberwiseClone();if(Movie!=null)clone.Movie=Movie.Copy();return clone;}
         public override string ToString(){return (Movie!=null&&Op==commands[9]?Op+"   "+Movie.Minutes+" min":Op=="Kontajner"?Op+"   ·   "+Target:Op=="Čakať"?Op+"   "+Seconds+" s":Op)+(AfterSeconds>0?"  ·  +"+AfterSeconds+" s":"");}
@@ -124,7 +124,7 @@ partial class MultiBridge {
             if(movie.Movie==null)throw new IOException("Chýba nastavenie sledovania Reels.");
             movie.Movie.Validate();
         }
-        foreach(var s in p.Steps)if(s==null||s.AfterSeconds<0||s.AfterSeconds>3600||!commands.Contains(s.Op)||s.Op==commands[1]&&String.IsNullOrWhiteSpace(s.Target)||s.Op==commands[3]&&(s.Seconds<1||s.Seconds>3600))throw new IOException("Neplatný krok.");
+        foreach(var s in p.Steps)if(s==null||s.Condition<0||s.Condition>=Conditions.Length||s.AfterSeconds<0||s.AfterSeconds>3600||!commands.Contains(s.Op)||s.Op==commands[1]&&String.IsNullOrWhiteSpace(s.Target)||s.Op==commands[3]&&(s.Seconds<1||s.Seconds>3600))throw new IOException("Neplatný krok.");
     }
     Plan Draft(){
         var d=due.Value;var p=new Plan{Name=title.Text.Trim(),Steps=steps.Items.Cast<Step>().ToList(),Daily=daily.Checked,Due=new DateTime(d.Year,d.Month,d.Day,d.Hour,d.Minute,0).Ticks};
@@ -206,10 +206,11 @@ partial class MultiBridge {
             for(int i=0;i<p.Steps.Count;i++){
                 attempted=i;Check();var s=p.Steps[i];progress.Text=p.Name+"   ·   "+(i+1)+" / "+p.Steps.Count+"\n"+s;
                 hub.StepStatus(identity,(i+1)+" / "+p.Steps.Count+" · "+s);
+                if(!await Matches(s.Condition)){Note("Preskočené · "+Conditions[s.Condition]);continue;}
                 switch(Array.IndexOf(commands,s.Op)){
                     case 0:
                         // SelectContainer starts with ReadTop and verifies the device.
-                        if(s.AfterSeconds>0||i+1==p.Steps.Count||p.Steps[i+1].Op!=commands[1])await ReadTop();
+                        if(s.AfterSeconds>0||i+1==p.Steps.Count||p.Steps[i+1].Condition!=0||p.Steps[i+1].Op!=commands[1])await ReadTop();
                         break;
                     case 1:await SelectContainer(s.Target);break;
                     case 2:await Instagram();break;
@@ -245,7 +246,7 @@ partial class MultiBridge {
         Validate(CopyPlan(posts));
         if(commands[10]!="Post reel"||commands[11]!="Post story"||!Phone.ClipboardTests())return false;
         DoubleTapTimer.Tests();ScheduledMediaTests();
-        TestMovieOptions();if(!RecoveryTests()||!ScheduleTests())return false;
+        TestMovieOptions();if(!RecoveryTests()||!ScheduleTests()||!CalendarTest())return false;
         var probe=new Plan{Name="Popidu",Steps=new List<Step>{new Step{Op=commands[8],AfterSeconds=5},new Step{Op=commands[4]}}};
         var clone=CopyPlan(probe);Validate(clone);
         if(clone.Steps[0].AfterSeconds!=5||clone.Steps[0].Op!="Kliknúť na Popidu")return false;

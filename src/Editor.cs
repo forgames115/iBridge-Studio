@@ -238,6 +238,7 @@ partial class MultiBridge {
                         input.TextChanged+=(s,e)=>{int value;bool ok=Int32.TryParse(input.Text,out value)&&value>0&&value<=3600;step.Seconds=ok?value:0;input.BorderBrush=ok?line:orange;Mark();};
                         var controls=Row(input,T("sekúnd   ·   1 až 3 600",12,muted));At(g,controls,1,1);Grid.SetColumnSpan(controls,2);
                     }
+                    AddCondition(g,step,()=>Mark());
                     var card=Box(g,Ink("#1C2031"),10,7);card.Margin=new Thickness(0,0,4,7);card.AllowDrop=true;
                     Point origin=new Point();bool downOnHandle=false;
                     index.MouseLeftButtonDown+=(s,e)=>{origin=e.GetPosition(index);downOnHandle=true;index.CaptureMouse();};
@@ -370,6 +371,7 @@ partial class MultiBridge {
                 using(var output=File.Create("editor-test.png"))png.Save(output);
                 Load(New(),false);choice.SelectedIndex=8;Add();choice.SelectedIndex=4;Add();
                 var row=(W.Grid)((Border)steps.Children[0]).Child;
+                row.Children.OfType<W.ComboBox>().Last().SelectedIndex=5;
                 var wait=(W.ComboBox)row.Children.OfType<StackPanel>().First().Children[0];
                 wait.SelectedItem="Po 5 s";if(draft.Steps[0].AfterSeconds!=5)throw new Exception("5 s selection");
                 wait.SelectedItem="Hneď";if(draft.Steps[0].AfterSeconds!=0)throw new Exception("Zero delay");
@@ -378,7 +380,7 @@ partial class MultiBridge {
                 name.Text=a;Store(false);Store(true,b);
                 if(!chain.SavedNames.Contains(a)||!chain.SavedNames.Contains(b))throw new Exception("Editor save as");
                 var copy=chain.NamedPlan(b).Steps[0];
-                if(copy.Op!=commands[8]||copy.AfterSeconds!=10)throw new Exception("Popidu delay persistence");
+                if(copy.Op!=commands[8]||copy.AfterSeconds!=10||copy.Condition!=5)throw new Exception("Popidu delay persistence");
                 chain.DeleteLibrary(b);chain.DeleteLibrary(a);Load(New(),false);
                 if(chain.CanWatch){
                     choice.SelectedItem="Post reel";Add();choice.SelectedItem="Post story";Add();name.Text=a;Store(false);

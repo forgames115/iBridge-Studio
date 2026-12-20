@@ -16,7 +16,7 @@ partial class MultiBridge {
             scheduleBoard=win;
             var grid=GridOf("56,44,*,40","*");grid.Margin=new Thickness(22,8,22,10);win.Content=grid;
             var head=GridOf("*","*,Auto");At(grid,head);
-            At(head,T("Plánovač",24,white,true));
+            At(head,Row(T("Plánovač",24,white,true),Btn("Kalendár",()=>CalendarWindow(win),"Ghost")));
             var now=T("",16,purple,true);At(head,now,0,1);
             var summary=T("",13,muted);At(grid,summary,1);
             var content=new W.StackPanel();

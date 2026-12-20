@@ -85,6 +85,7 @@ partial class MultiBridge {
             public int Packets;
         }
         sealed class DragSession {
+            public PointF Anchor,Last60,Speed60;public long Begin,Time60;public bool Ending60,Moved60;
             public Phone Origin;public int Direction;public bool Buffer;
             public Rectangle Bounds;
             public Endpoint[] Peers;
@@ -116,6 +117,7 @@ partial class MultiBridge {
             Rectangle bounds=ImageArea();
             if(!ready||closed||!NormalizeTouch(bounds,e.Location,out point))return;
             host.InterruptCinema(this);
+            if(held!=null&&held.Ending60)Release();
             if(held!=null||navigating)return;
             if(!wheel&&e.Button==MouseButtons.Middle){
                 if(e.Clicks==2){host.Human(this);Navigate(2);}
@@ -162,6 +164,7 @@ partial class MultiBridge {
                 Source=remap?host.GetInsets(id):null,
                 Peers=targets.Select(t=>new Endpoint{Target=t,Native=new Size(t.w,t.h),
                     Insets=remap&&t!=this?host.GetInsets(t.id):null}).ToArray()};
+            s.Anchor=s.Last60=point;s.Begin=s.Time60=timeline.ElapsedMilliseconds;
             s.Buffer=reel&&s.Button==1;
             if(s.Buffer){s.Start=point;s.Track=new List<PointF>{point};}
             else foreach(var t in targets)t.ClearScroll();
@@ -182,7 +185,9 @@ partial class MultiBridge {
                 pt=new Point(Math.Max(s.Bounds.Left,Math.Min(pt.X,s.Bounds.Right-1)),
                     Math.Max(s.Bounds.Top,Math.Min(pt.Y,s.Bounds.Bottom-1)));
             }
+            if(s.Ending60)return;
             if(!NormalizeTouch(s.Bounds,pt,out point)){Release();return;}
+            point=Adjust60(s,point);
             if(s.Buffer){
                 int direction=SwipeDirection(s.Start,point,s.Bounds.Size);
                 if(direction!=2){

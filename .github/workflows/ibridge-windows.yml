@@ -1,0 +1,32 @@
+name: iBridge Windows build
+on:
+  push:
+    paths:
+      - 'src/**'
+      - '.github/workflows/ibridge-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile desktop application
+        shell: powershell
+        working-directory: src
+        run: ./build.ps1
+      - name: Run internal tests
+        shell: powershell
+        working-directory: src
+        run: |
+          $result = Start-Process -FilePath .\iBridgeStudio5.exe -ArgumentList '--selftest' -PassThru -Wait
+          if ($result.ExitCode -ne 0) { throw "Self-test failed: $($result.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iBridge-Studio-Windows
+          path: src/iBridgeStudio5.exe
+          if-no-files-found: error

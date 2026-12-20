@@ -70,6 +70,8 @@ partial class MultiBridge {
         public string Plan,PlanId;
     }
     public class LayoutData{
+        public int Gain=100,Inertia=0,Pressure=50,Hold=0;public bool Trail=true;
+        public bool VaryVisuals; public int VisualLow=3,VisualHigh=8;
         public bool ReceiveText=true; public bool Stagger; public bool SoftMouse=true,TouchRing=true; public int CinemaExplore,CinemaLonger;
         public DoubleTapOptions CinemaTap=new DoubleTapOptions();
         public int CinemaMinutes=15,CinemaMin=6,CinemaMax=18,CinemaBurst=10,CinemaPercent=20;
@@ -85,7 +87,7 @@ partial class MultiBridge {
         }
         if(!test&&!live){
             using(var old=new System.Threading.Mutex(false,"Local\\iBridgeStudioPC")){
-                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 5.9.");return 1;}}catch(System.Threading.AbandonedMutexException){}
+                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 6.0.");return 1;}}catch(System.Threading.AbandonedMutexException){}
                 return StartDesktop(false,false);
             }
         }
@@ -266,7 +268,7 @@ partial class MultiBridge {
                     layout=d;
                 }
             }catch{badLayout=true;}
-            m.receiveText=layout.ReceiveText;m.speed.Checked=layout.Fast;m.calibrated=layout.Calibrated;m.softMouse=layout.SoftMouse;m.showTouchRing=layout.TouchRing;m.stagger=layout.Stagger;
+            m.receiveText=layout.ReceiveText;m.speed.Checked=layout.Fast;m.calibrated=layout.Calibrated;m.softMouse=layout.SoftMouse;m.showTouchRing=layout.TouchRing;m.stagger=layout.Stagger;m.touchProfile=layout;
         }
         void Save(){
             if(badLayout||live)return;
@@ -278,7 +280,7 @@ partial class MultiBridge {
         }
         internal Wall(MultiBridge bridge,bool simulate,bool check){
             m=bridge;mock=simulate;live=check;LoadLayout();
-            Title="iBridge Studio 5.9   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+            Title="iBridge Studio 6.0   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
             Foreground=white;Background=night;UseLayoutRounding=true;
             Width=Math.Min(1490,SystemParameters.WorkArea.Width);Height=Math.Min(950,SystemParameters.WorkArea.Height);
             MinWidth=940;MinHeight=620;WindowStartupLocation=WindowStartupLocation.CenterScreen;
@@ -287,7 +289,7 @@ partial class MultiBridge {
             StateChanged+=(s,e)=>{if(WindowState!=WindowState.Minimized)dashboardState=WindowState;};
             var shell=GridOf("68,80,*,44","*");Content=shell;
             var bar=GridOf("*","Auto,*,Auto");bar.Margin=new Thickness(24,0,14,0);
-            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   5.9",11,purple,true)));
+            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   6.0",11,purple,true)));
             var nav=Row(Btn("Postupy",()=>EditLibrary(null),"Ghost"),Btn("Plánovač",OpenScheduleBoard,"Ghost"),Btn("Médiá",()=>m.Studio().ShowMedia(),"Ghost"),Btn("Filza",()=>m.Import(true),"Ghost","Odoslať súbory na označené zariadenia cez USB"),Btn("Nastavenia",Settings,"Ghost"));
             nav.HorizontalAlignment=HorizontalAlignment.Center;At(bar,nav,0,1);
             info=T("USB   ·   hľadám zariadenia",12,muted);
@@ -397,7 +399,7 @@ partial class MultiBridge {
                 var a=await Task.Run(()=>UsbIdentities());
                 if(closing)return;
                 string sig=a==null?"":String.Join("|",a.OrderBy(x=>x.Id).Select(x=>x.Id+"-"+x.Identity));
-                if(!force&&sig==signature&&a!=null&&a.Length==tiles.Count){if(a.Length==0)ArrangeCards();return;}
+                if(!force&&sig==signature&&a!=null&&a.Length==tiles.Count){RetryOffline();if(a.Length==0)ArrangeCards();return;}
                 if(m.studio!=null&&m.studio.Busy){
                     if(sig!=signature&&a!=null){
                         foreach(var t in tiles.Values)if(!a.Any(d=>d.Id==t.D.Id&&d.Identity==t.D.Identity))m.studio.QuickStop(t.D.Identity);
@@ -712,7 +714,7 @@ partial class MultiBridge {
             panel.Children.Add(T("Obraz a spoločné gestá",21,white,true));
             var fast=new W.CheckBox{Content="Rýchly prenos obrazu  ·  16 bitov",IsChecked=layout.Fast,Margin=new Thickness(0,20,0,10)};
             var pwd=new PasswordBox{Password=m.password.Text,MaxLength=8,Width=200};
-            panel.Children.Add(Btn("Reels · Odstup posunov",DelayDialog,"Ghost"));panel.Children.Add(fast);panel.Children.Add(Row(T("Heslo VNC  ·  len počas relácie",13,muted),pwd));
+            panel.Children.Add(Row(Btn("Advanced Touch",()=>TouchSettings(popup),"Ghost"),Btn("Reels · Odstup posunov",DelayDialog,"Ghost")));panel.Children.Add(fast);panel.Children.Add(Row(T("Heslo VNC  ·  len počas relácie",13,muted),pwd));
             var receive=new W.CheckBox{Content="Kopírovať text z iPhonov do schránky Windows",IsChecked=layout.ReceiveText,Margin=new Thickness(0,12,0,0)};
             panel.Children.Add(receive);
             var calibrated=new W.CheckBox{Content="Prispôsobiť hornú a spodnú lištu pri ovládaní na výšku",IsChecked=m.calibrated,Margin=new Thickness(0,22,0,12)};

@@ -234,7 +234,7 @@ partial class MultiBridge : Form {
             box.Resize+=(o,e)=>Release();
             box.VisibleChanged+=(o,e)=>{if(!box.Visible)Release();};
             box.MouseUp+=(o,e)=>MouseTouchUp(e.Location);
-            box.MouseCaptureChanged+=(o,e)=>{if(!box.Capture)Release();};
+            box.MouseCaptureChanged+=(o,e)=>{if(!box.Capture&&held!=null&&!held.Ending60)Release();};
             Deactivate+=(o,e)=>Release();
             box.MouseWheel+=(o,e)=>StartTouch(e,true);
             box.MouseEnter+=(o,e)=>{if(ContainsFocus)box.Focus();};

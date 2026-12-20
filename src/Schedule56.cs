@@ -39,6 +39,7 @@ partial class MultiBridge {
                 if(first.Year>9997)throw new IOException("Vyber skorší rok.");
                 SetOccurrence(p,first,spread);
                 p.Daily=repeat;p.Chime=chime;p.ScheduledFiles=CheckScheduledFiles(files??new string[0]);
+                CheckOverlap(p);
             }
             p.Armed=arm;p.State=arm?"Naplánované":"Čas vypnutý";
             CommitPlan(p,old);ScheduleRevision++;return CopyPlan(p);
