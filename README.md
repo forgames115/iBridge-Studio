@@ -1,8 +1,8 @@
-﻿# iBridge Studio 6.0 pre Windows
+﻿# iBridge Studio 6.1 pre Windows
 
 ## Zostavenie a Advanced Touch
 
-Pre verziu 6.0 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
+Pre verziu 6.1 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
 
 V Nastaveniach otvor Advanced Touch a zapni Náhodnú vizuálnu odozvu. Od a Do nastavujú veľkosť odchýlky v percentách (0 až 30). Každý dotyk má vlastnú veľkosť krúžku, intenzitu výplne a dobu doznievania. Pri vypnutí zostane pevný vzhľad. Pre zobrazenie zapni krúžok dotyku. Tieto vizuálne efekty nemenia vstup do iPhonu.
 
@@ -12,7 +12,7 @@ Plánovač obsahuje týždenný kalendár. Potiahni kartu na deň a potvrď čas
 
 Pod výberom postupu stlač + Pridať súbor. Vyber jednu alebo viac fotiek či videí. Kliknutím na počet príloh môžeš odobrať jednotlivé položky, krížikom vyprázdniš výber telefónu. Spusti postup cez jeho šípku alebo cez Spustiť vybrané. Každý iPhone čaká na potvrdenie svojich súborov cez iBridge Photos a potom pokračuje vybraným postupom. Pri chybe sa postup na danom telefóne nespustí. Pri chýbajúcom potvrdení skontroluj Fotky pred opakovaním.
 
-Výber platí v aktuálnej relácii. Po potvrdení sa súbor z výberu automaticky odoberie. Pôvodný súbor v počítači zostáva. Prílohy v Plánovači aj výber v Médiách sú samostatné.
+Výber platí v aktuálnej relácii. Po potvrdení sa súbor z výberu automaticky odoberie. Po potvrdení posledným cieľovým iPhonom sa pôvodný súbor z pevného disku PC presunie do Koša. iBridge skontroluje obsah podľa SHA-256. Pri chybe, chýbajúcom potvrdení, zmene súboru alebo ďalšom použití v Médiách či aktívnom pláne ho ponechá v PC. Výsledok skontroluj pod telefónom. Kliknutím na počet príloh môžeš súbory odobrať ešte pred štartom bez mazania. Prílohy v Plánovači aj výber v Médiách sú samostatné.
 
 ## Odstup ručných posunov na Reels
 

@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 if not exist "Advanced60.cs" goto failed
-echo iBridge Studio 6.0 - zostavenie a kontrola
+echo iBridge Studio 6.1 - zostavenie a kontrola
 set "fw=%windir%\Microsoft.NET\Framework64\v4.0.30319"
 set "win=%windir%\System32\WinMetadata"
 set "rt="
@@ -15,7 +15,7 @@ if errorlevel 1 goto failed
 echo Testujem zostavu...
 start "" /wait "%ibexe%" --selftest
 if errorlevel 1 goto failed
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $exe=$env:ibexe; $target=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'iBridge Studio 6.0.exe'; if(Test-Path -LiteralPath $target){if((Get-FileHash $target).Hash -ne (Get-FileHash $exe).Hash){$target=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) ('iBridge Studio 6.0 '+(Get-Date -Format yyyyMMdd-HHmmss)+'.exe')}}; if(!(Test-Path -LiteralPath $target)){[IO.File]::Copy($exe,$target)}; if((Get-FileHash $target).Hash -ne (Get-FileHash $exe).Hash){throw 'Kontrola kopie zlyhala'}; Write-Host $target; Start-Process -FilePath $target"
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $exe=$env:ibexe; $target=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'iBridge Studio 6.1.exe'; if(Test-Path -LiteralPath $target){if((Get-FileHash $target).Hash -ne (Get-FileHash $exe).Hash){$target=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) ('iBridge Studio 6.1 '+(Get-Date -Format yyyyMMdd-HHmmss)+'.exe')}}; if(!(Test-Path -LiteralPath $target)){[IO.File]::Copy($exe,$target)}; if((Get-FileHash $target).Hash -ne (Get-FileHash $exe).Hash){throw 'Kontrola kopie zlyhala'}; Write-Host $target; Start-Process -FilePath $target"
 if errorlevel 1 goto failed
 exit /b 0
 :failed

@@ -87,7 +87,7 @@ partial class MultiBridge {
         }
         if(!test&&!live){
             using(var old=new System.Threading.Mutex(false,"Local\\iBridgeStudioPC")){
-                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 6.0.");return 1;}}catch(System.Threading.AbandonedMutexException){}
+                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 6.1.");return 1;}}catch(System.Threading.AbandonedMutexException){}
                 return StartDesktop(false,false);
             }
         }
@@ -280,7 +280,7 @@ partial class MultiBridge {
         }
         internal Wall(MultiBridge bridge,bool simulate,bool check){
             m=bridge;mock=simulate;live=check;LoadLayout();
-            Title="iBridge Studio 6.0   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+            Title="iBridge Studio 6.1   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
             Foreground=white;Background=night;UseLayoutRounding=true;
             Width=Math.Min(1490,SystemParameters.WorkArea.Width);Height=Math.Min(950,SystemParameters.WorkArea.Height);
             MinWidth=940;MinHeight=620;WindowStartupLocation=WindowStartupLocation.CenterScreen;
@@ -289,7 +289,7 @@ partial class MultiBridge {
             StateChanged+=(s,e)=>{if(WindowState!=WindowState.Minimized)dashboardState=WindowState;};
             var shell=GridOf("68,80,*,44","*");Content=shell;
             var bar=GridOf("*","Auto,*,Auto");bar.Margin=new Thickness(24,0,14,0);
-            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   6.0",11,purple,true)));
+            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   6.1",11,purple,true)));
             var nav=Row(Btn("Postupy",()=>EditLibrary(null),"Ghost"),Btn("Plánovač",OpenScheduleBoard,"Ghost"),Btn("Médiá",()=>m.Studio().ShowMedia(),"Ghost"),Btn("Filza",()=>m.Import(true),"Ghost","Odoslať súbory na označené zariadenia cez USB"),Btn("Nastavenia",Settings,"Ghost"));
             nav.HorizontalAlignment=HorizontalAlignment.Center;At(bar,nav,0,1);
             info=T("USB   ·   hľadám zariadenia",12,muted);

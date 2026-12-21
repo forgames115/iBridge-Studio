@@ -66,14 +66,17 @@ partial class MultiBridge {
                         await host.ReadyPhotos(id,token);
                     },async(path,index)=>{
                         Note("Prenos "+(index+1)+" / "+files.Length+" • "+Path.GetFileName(path));
-                        await Task.Run(()=>{
+                        var sentHash=await Task.Run(()=>{
                             token.ThrowIfCancellationRequested();
-                            Upload(id,path,(bytes,total)=>token.ThrowIfCancellationRequested());
+                            return Upload(id,path,(bytes,total)=>token.ThrowIfCancellationRequested());
                         },token);
-                    },count=>{
-                        done=count;
-                        if(batch!=null)batch.Remove(files[count-1]);
-                    });
+                        if(batch!=null){
+                            done=index+1;
+                            try{await verified();token.ThrowIfCancellationRequested();}
+                            catch{batch.Remove(path);batch.Warning="Potvrdené, ponechané v PC · "+Path.GetFileName(path);throw;}
+                            await hub.RecycleConfirmed(batch,path,sentHash);
+                        }
+                    },count=>done=count);
                     Check();
                 }catch(Exception e){
                     p.State="Prenos zastavený • potvrdené "+done+" • "+e.Message;
@@ -119,6 +122,11 @@ partial class MultiBridge {
                     batch.Remove(other);
                     if(batch.Snapshot().Length!=0||separate.Snapshot().Length!=1||list.Length!=2)throw new Exception("Attachment consumption");
                 }finally{File.Delete(other);}
+                byte[] expected;
+                using(var sha=System.Security.Cryptography.SHA256.Create())expected=sha.ComputeHash(File.ReadAllBytes(path));
+                if(!DesktopRecycle.MatchesUpload(path,expected))throw new Exception("Confirmed content not matched");
+                File.WriteAllBytes(path,new byte[]{3,2,1});
+                if(DesktopRecycle.MatchesUpload(path,expected)||DesktopRecycle.MatchesUpload(path,null))throw new Exception("Replaced content accepted");
                 int verified=0,prepared=0,delivered=0,confirmed=0;
                 Func<Task> verify=()=>{verified++;return Task.FromResult(true);};
                 Func<Task> prepare=()=>{prepared++;return Task.FromResult(true);};

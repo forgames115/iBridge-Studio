@@ -65,7 +65,7 @@ partial class MultiBridge : Form {
         internal UncertainUploadException():base("Chýba potvrdenie. Skontroluj Fotky pred opakovaním."){}
     }
     static void Upload(int id,string file){Upload(id,file,null);}
-    static void Upload(int id,string file,Action<long,long> progress){
+    static byte[] Upload(int id,string file,Action<long,long> progress){
         string ext=Path.GetExtension(file).ToLowerInvariant().TrimStart('.');
         int type=Array.IndexOf(new[]{"jpg","png","heic","mp4","mov","m4v"},ext=="jpeg"?"jpg":ext);
         using(var f=File.OpenRead(file)){
@@ -87,6 +87,7 @@ partial class MultiBridge : Form {
                 try{s.Write(hash.Hash,0,32);ack=s.ReadByte();}catch(IOException){throw new UncertainUploadException();}
                 if(ack==0)throw new IOException("iBridge Photos odmietlo uloženie.");
                 if(ack!=1)throw new UncertainUploadException();
+                return hash.Hash;
             }
         }
     }
