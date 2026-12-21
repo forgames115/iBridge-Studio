@@ -25,7 +25,7 @@ partial class MultiBridge {
         async void InstagramAction(Tile only,int action){
             var hub=m.Studio();
             var targets=InstagramTargets(only);
-            if(action<0||action>3)return;
+            if(action<0||action>4)return;
             if(targets==null){
                 Say("Skontroluj výber, dostupnosť a zvislú orientáciu iPhonov.");return;
             }
@@ -36,7 +36,7 @@ partial class MultiBridge {
                     string id=t.D.Identity;
                     try{
                         await hub.EditorFor(id).InstagramQuick(action);return true;
-                    }catch(OperationCanceledException){hub.StepStatus(id,"Instagram • zastavené");}
+                    }catch(OperationCanceledException){hub.StepStatus(id,action==4?"Doritos • zastavené":"Instagram • zastavené");}
                     catch(Exception e){hub.StepStatus(id,e.Message);Say(t.D.Name+" • "+e.Message);}
                     return false;
                 }));
@@ -154,10 +154,26 @@ partial class MultiBridge {
             if(!pt.IsEmpty)await IgTap(state,pt);
         }
         internal Task InstagramQuick(int action){
-            if(!IgModel(meta.Model)||action<0||action>3||hub.running||hub.sending||Busy)
+            if(!IgModel(meta.Model)||action<0||action>4||hub.running||hub.sending||Busy)
                 throw new IOException("Tento príkaz nie je na iPhone dostupný.");
             return Work(async()=>{
                 ResetFailure();
+                if(action==4){
+                    await Identity();
+                    Note("Otváram Doritos Legacy…");
+                    var page=await ReadPage();
+                    if(!page.Doritos){
+                        await Open("doritos");
+                        for(int attempt=0;attempt<4;attempt++){
+                            page=await ReadPage();
+                            if(page.Doritos)break;
+                            await Delay(400);
+                        }
+                    }
+                    if(!page.Doritos||page.Has("Switch Container"))throw new IOException("Skontroluj otvorenú obrazovku Doritos Legacy.");
+                    Note("Doritos Legacy • otvorené");
+                    return;
+                }
                 await NavigateInstagram(action);
             });
         }

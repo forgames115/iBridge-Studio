@@ -87,7 +87,7 @@ partial class MultiBridge {
         }
         if(!test&&!live){
             using(var old=new System.Threading.Mutex(false,"Local\\iBridgeStudioPC")){
-                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 6.1.");return 1;}}catch(System.Threading.AbandonedMutexException){}
+                try{if(!old.WaitOne(0)){F.MessageBox.Show("Najprv zatvor otvorené iBridge Studio. Potom spusti verziu 6.2.");return 1;}}catch(System.Threading.AbandonedMutexException){}
                 return StartDesktop(false,false);
             }
         }
@@ -206,16 +206,28 @@ partial class MultiBridge {
                 item.Foreground=i>=2?purple:white;list.Children.Add(item);
                 if(!shared){tile.IgCommands.Add(inline);tile.IgCommands.Add(item);}if(i==0)AddCinemaOptions(tile,strip,list,menu);
             }
-            var compact=Btn(shared?"IG · Spoločne  ▾":"IG ▾",()=>menu.IsOpen=true,null,"Instagram   ·   "+target);
+            var compact=Btn("IG ▾",()=>menu.IsOpen=true,null,"Instagram   ·   "+target);
             compact.Foreground=purple;compact.Padding=new Thickness(6,5,6,5);
             compact.FontSize=12;compact.FontWeight=FontWeights.SemiBold;
             compact.HorizontalAlignment=HorizontalAlignment.Left;
             menu.PlacementTarget=compact;
             tools.Children.Add(strip);tools.Children.Add(compact);
+            tools.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+            tools.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+            var doritos=Btn("D",()=>{
+                menu.IsOpen=false;
+                if(tools.IsVisible&&tools.IsEnabled&&shared==m.group.Checked)InstagramAction(tile,4);
+            },null,"Otvoriť Doritos Legacy   ·   "+target);
+            doritos.Background=Ink("#FF923B");doritos.Foreground=Ink("#241308");doritos.BorderBrush=Ink("#FFB669");
+            doritos.FontSize=13;doritos.FontWeight=FontWeights.Bold;doritos.Padding=new Thickness(8,4,8,4);
+            doritos.Margin=new Thickness(4,0,0,0);At(tools,doritos,0,1);
+            if(!shared)tile.IgCommands.Add(doritos);
             compact.IsVisibleChanged+=(s,e)=>{if(!compact.IsVisible)menu.IsOpen=false;};
             tools.IsEnabledChanged+=(s,e)=>{if(!tools.IsEnabled)menu.IsOpen=false;};
             Action adapt=()=>{
-                bool wide=available.ActualWidth>=(shared?410:303);
+                strip.Visibility=Visibility.Visible;
+                strip.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+                bool wide=available.ActualWidth>=strip.DesiredSize.Width+44;
                 strip.Visibility=wide?Visibility.Visible:Visibility.Collapsed;
                 compact.Visibility=wide?Visibility.Collapsed:Visibility.Visible;
             };
@@ -249,7 +261,7 @@ partial class MultiBridge {
                 t.Instagram.Visibility=grouped?Visibility.Collapsed:Visibility.Visible;
                 t.ScrollHint.Visibility=grouped?Visibility.Visible:Visibility.Collapsed;
                 if(grouped)t.ScrollHint.Text=t.Selected.IsChecked!=true||t.P==null?"Mimo skupiny":
-                    sharedInstagramBusy?(Playing(t)?"Sledovanie Reels":"Instagram…"):
+                    sharedInstagramBusy?(Playing(t)?"Sledovanie Reels":"Aplikácia…"):
                     m.awaitingReels?"Samostatne do návratu na Reels":t.P.ScrollLabel();
                 t.Instagram.IsEnabled=available||playing;
                 foreach(var command in t.IgCommands)command.IsEnabled=available;
@@ -280,7 +292,7 @@ partial class MultiBridge {
         }
         internal Wall(MultiBridge bridge,bool simulate,bool check){
             m=bridge;mock=simulate;live=check;LoadLayout();
-            Title="iBridge Studio 6.1   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+            Title="iBridge Studio 6.2   •   Dashboard";FontFamily=new FontFamily("Segoe UI");FontSize=13;
             Foreground=white;Background=night;UseLayoutRounding=true;
             Width=Math.Min(1490,SystemParameters.WorkArea.Width);Height=Math.Min(950,SystemParameters.WorkArea.Height);
             MinWidth=940;MinHeight=620;WindowStartupLocation=WindowStartupLocation.CenterScreen;
@@ -289,7 +301,7 @@ partial class MultiBridge {
             StateChanged+=(s,e)=>{if(WindowState!=WindowState.Minimized)dashboardState=WindowState;};
             var shell=GridOf("68,80,*,44","*");Content=shell;
             var bar=GridOf("*","Auto,*,Auto");bar.Margin=new Thickness(24,0,14,0);
-            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   6.1",11,purple,true)));
+            At(bar,Row(T("∞",40,purple,true),T("iBridge",22,white,true),T("STUDIO   6.2",11,purple,true)));
             var nav=Row(Btn("Postupy",()=>EditLibrary(null),"Ghost"),Btn("Plánovač",OpenScheduleBoard,"Ghost"),Btn("Médiá",()=>m.Studio().ShowMedia(),"Ghost"),Btn("Filza",()=>m.Import(true),"Ghost","Odoslať súbory na označené zariadenia cez USB"),Btn("Nastavenia",Settings,"Ghost"));
             nav.HorizontalAlignment=HorizontalAlignment.Center;At(bar,nav,0,1);
             info=T("USB   ·   hľadám zariadenia",12,muted);
@@ -299,7 +311,9 @@ partial class MultiBridge {
             var top=GridOf("*","Auto,*,Auto");top.Margin=new Thickness(24,0,13,0);
             title=T("Zariadenia",23,white,true);
             restore=Btn("Pridať späť",Restore);
-            At(top,Row(title,Mini("\uE80A","Zarovnať všetky viditeľné panely a ukotviť okná",Align),restore));
+            var align=Btn("Zarovnať",Align,null,"Ukotviť viditeľné iPhony vedľa seba v rovnakej veľkosti");
+            align.Padding=new Thickness(9,6,9,6);
+            At(top,Row(title,align,restore));
             var igSpace=new Grid();At(top,igSpace,0,1);
             instagramGroup=InstagramTools(null,igSpace);instagramGroup.HorizontalAlignment=HorizontalAlignment.Left;
             igSpace.Children.Add(instagramGroup);
@@ -422,6 +436,7 @@ partial class MultiBridge {
         }
         void Apply(Metadata[] found,bool force){
             m.CancelTouches();m.group.Checked=false;
+            bool changed=found.Length!=tiles.Count||found.Any(d=>!tiles.ContainsKey(d.Identity)||tiles[d.Identity].D.Id!=d.Id);
             foreach(var t in tiles.Values.ToArray()){
                 if(!found.Any(d=>d.Id==t.D.Id&&d.Identity==t.D.Identity))Remove(t);
             }
@@ -442,6 +457,7 @@ partial class MultiBridge {
                 }else if(force&&!t.P.ready)Connect(t);
                 Pick(t);
             }
+            if(changed)foreach(var card in Docked())card.Pos.Custom=false;
             ArrangeCards();Update();
             if(found.Length==0)Say("Pripoj iPhone dátovým káblom a zapni TrollVNC.");
             else Say(copyWarning??"Panely presunieš za názov. Šípka otvorí samostatné okno.");
@@ -627,8 +643,11 @@ partial class MultiBridge {
             ArrangeCards();Save();
         }
         void Align(){
+            m.CancelTouches();
+            foreach(var pos in layout.Items.Values){pos.Custom=false;pos.Detached=false;}
             foreach(var t in tiles.Values.Where(x=>!x.Pos.Hidden)){if(t.Float!=null)Attach(t,false);t.Pos.Custom=false;}
             ArrangeCards();Save();
+            Say("Panely sú zarovnané vedľa seba.");
         }
         void Remove(Tile t){
             Unparent(t);

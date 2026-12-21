@@ -215,6 +215,10 @@ partial class MultiBridge {
                 Restore();a.Selected.IsChecked=true;Pick(a);
                 Freeze();a.Pos.Width-=20;a.Pos.X+=12;Position(a);await Task.Delay(240);
                 Align();await Task.Delay(230);
+                var aligned=Docked();
+                if(aligned.Length!=3||aligned.Any(t=>t.Pos.Custom||t.Pos.Width!=aligned[0].Pos.Width||t.Pos.Height!=aligned[0].Pos.Height||
+                    !t.IgCommands.Any(cmd=>Equals(cmd.Content,"D"))))throw new Exception("Reset cards / Doritos");
+                for(int i=1;i<aligned.Length;i++)if(aligned[i].Pos.X<aligned[i-1].Pos.X+aligned[i-1].Pos.Width)throw new Exception("Card overlap");
                 if(!OnScreen(a.P)||original!=a.P||!a.P.ready||!a.P.IsHandleCreated||a.P.IsDisposed)throw new Exception("Reattach");
                 m.calibrated=false;sync.IsChecked=true;ToggleSync();
                 for(int i=0;i<100&&checking;i++)await Task.Delay(100);

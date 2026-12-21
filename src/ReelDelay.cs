@@ -273,6 +273,20 @@ partial class MultiBridge {
             suppressReplayRing=item.Source==this;
             try{Send(packet);}finally{suppressReplayRing=false;}
         }
+        // A grouped Reel is a page change. Keep the whole stroke inside the video
+        // even for a flick starting near the edge of a shorter display.
+        static void FitGroupSwipe(Point[] path,Size native,int direction){
+            int h=native.Height-1,lo=(int)Math.Ceiling(.10*h),hi=(int)Math.Floor(.85*h);
+            int travel=direction*(path.Last().Y-path[0].Y);
+            int span=Math.Min(hi-lo,Math.Max(travel,(int)Math.Round(.48*h)));
+            int start=Math.Max(lo+(direction<0?span:0),Math.Min(hi-(direction>0?span:0),path[0].Y));
+            int first=path[0].Y;
+            for(int i=0;i<path.Length;i++){
+                double t=i/(double)(path.Length-1);
+                int y=start+path[i].Y-first+(int)Math.Round(direction*(span-travel)*t);
+                path[i].Y=Math.Max(lo,Math.Min(hi,y));
+            }
+        }
         void QueueScroll(Phone src,long now,int direction,bool grouped,PointF[] samples,double[] from,double[] to){
             if(scrolls.Count>=32){
                 host.Note("Plný rad posunov • počkaj na dokončenie alebo ho vyprázdni cez Esc.");return;
@@ -286,6 +300,7 @@ partial class MultiBridge {
             var native=new Size(w,h);
             var offset=grouped&&host.stagger&&this!=src?host.scrollPositions.Offset(id,native):PointF.Empty;
             var path=ScrollPath(native,direction,samples,from,to,offset);
+            if(grouped&&(samples.Length>1||ReelArea(samples[0])))FitGroupSwipe(path,native,direction);
             int travel=Math.Abs(path.Last().Y-path[0].Y);
             var item=new PendingScroll{Source=src,Group=grouped,Native=native,Due=now+delay,Path=path,
                 Duration=Math.Min(StrokeDuration,Math.Max(100,(int)(StrokeDuration*travel/(h*.38)))),
@@ -325,12 +340,7 @@ partial class MultiBridge {
                     if(scrolls.Count==0)replay.Stop();
                     return;
                 }
-                if(item.Group&&src!=this){
-                    item.Length=host.scrollPositions.LengthFor(id);
-                    SetPeerLength(item.Path,item.Native,item.Length.Adjustment);
-                    int dy=Math.Abs(item.Path.Last().Y-item.Path[0].Y);
-                    item.Duration=Math.Min(StrokeDuration,Math.Max(100,(int)(StrokeDuration*dy/(h*.38))));
-                }
+                // Do not shorten a shared swipe after scaling it to the target display.
                 item.Started=now;replay.Interval=15;
             }
             // Never drop or merge the entire move sequence after a slow UI
@@ -435,6 +445,14 @@ partial class MultiBridge {
                     check(dir*(longPath.Last().Y-shortPath.Last().Y)>0);
                     check(Math.Abs(longPath.Last().Y-original)<=size.Width*.045+1);
                     check(longPath.All(q=>q.X==origin.X&&q.Y>=0&&q.Y<size.Height));
+                }
+            foreach(var screen in new[]{new Size(752,1338),new Size(1244,2212),new Size(1172,2536)})
+                foreach(int dir in new[]{-1,1})
+                foreach(float y in new[]{.16f,.51f,.82f}){
+                    var pts=ScrollPath(screen,dir,new[]{new PointF(.45f,y),new PointF(.45f,y+dir*.03f)},null,null,PointF.Empty);
+                    FitGroupSwipe(pts,screen,dir);
+                    check(dir*(pts.Last().Y-pts.First().Y)>=.478*screen.Height);
+                    check(pts.All(q=>q.Y>=.099*screen.Height&&q.Y<=.851*screen.Height));
                 }
             var preview=new Size(216,467);var c=new PointF(.5f,.5f);
             check(SwipeDirection(c,new PointF(.5f,.48f),preview)==-1);
