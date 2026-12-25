@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -46,7 +46,7 @@ partial class MultiBridge {
         internal Task RunPlan(Plan p,Attachments batch=null){
             if(!Busy)ResetFailure();
             if(p==null)throw new IOException("Chýba postup.");
-            Validate(p);
+            Validate(p);ValidateStorySources(p);
             CheckMovieDevice(p);if(p.Steps.Any(s=>s.Op==commands[7])&&!Calibrated)
                 throw new IOException(meta.Name+" • Nastav ikonu Reels v dolnej lište Instagramu.");
             var snapshot=CopyPlan(p);

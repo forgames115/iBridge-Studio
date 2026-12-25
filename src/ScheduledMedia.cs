@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -151,6 +151,7 @@ partial class MultiBridge {
                 if(plans.Contains(p))Persist();
                 throw new IOException(p.State);
             }
+            if(batch==null&&HasPublishingGroup(p)){await ExecutePublishingGroup(p);return;}
             if(batch==null&&UsesSourcePool(p)){await ExecuteSourcePool(p);return;}
             if(HasMixedMedia(p)){
                 if(batch==null&&(!bySlot||!CompleteMixedPair(chosen))){

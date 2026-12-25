@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -14,7 +14,7 @@ partial class MultiBridge {
         static bool Same(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
         internal static Plan CopyPlan(Plan p){
             if(p==null||p.Steps==null||p.Steps.Any(s=>s==null))throw new IOException("Chýbajú kroky postupu.");
-            return new Plan{Id=p.Id,Name=p.Name,State=p.State,ScheduledFiles=(p.ScheduledFiles??new string[0]).ToArray(),ConsumeScheduledFiles=p.ConsumeScheduledFiles,UseSlotMedia=p.UseSlotMedia,PrefixPool=p.PrefixPool,ClaimedMinute=p.ClaimedMinute,MediaAssignments=CopyAssignments(p.MediaAssignments),ScheduledInFlight=p.ScheduledInFlight,ScheduledMediaResult=p.ScheduledMediaResult,Due=p.Due,Chime=p.Chime,BaseDue=p.BaseDue,RandomMinutes=p.RandomMinutes,Armed=p.Armed,Daily=p.Daily,
+            return new Plan{Id=p.Id,Name=p.Name,State=p.State,ScheduledFiles=(p.ScheduledFiles??new string[0]).ToArray(),ConsumeScheduledFiles=p.ConsumeScheduledFiles,UseSlotMedia=p.UseSlotMedia,PrefixPool=p.PrefixPool,VariantPlanIds=(p.VariantPlanIds??new string[0]).ToArray(),VariantMaxSeconds=p.VariantMaxSeconds,LastVariantName=p.LastVariantName,ClaimedMinute=p.ClaimedMinute,MediaAssignments=CopyAssignments(p.MediaAssignments),ScheduledInFlight=p.ScheduledInFlight,ScheduledMediaResult=p.ScheduledMediaResult,Due=p.Due,Chime=p.Chime,BaseDue=p.BaseDue,RandomMinutes=p.RandomMinutes,Armed=p.Armed,Daily=p.Daily,
                 ScheduleSlots=(p.ScheduleSlots??new ScheduleSlot[0]).Select(s=>new ScheduleSlot{Anchor=s.Anchor,Due=s.Due}).ToArray(),
                 Steps=p.Steps.Select(s=>s.CloneStep()).ToList()};
         }
@@ -48,17 +48,19 @@ partial class MultiBridge {
             CheckLibrary();
             if(Busy||executing||hub.InUse(identity))throw new IOException("Najprv dokonči alebo zastav postup.");
             var next=CopyPlan(draft);next.Name=(next.Name??"").Trim();
-            Validate(next);CheckMovieDevice(next);
+            Validate(next);ValidateStorySources(next);CheckMovieDevice(next);
             var previous=saveAs?null:plans.FirstOrDefault(x=>Same(x.Name,originalName));
             if(!saveAs&&(previous==null||!String.IsNullOrEmpty(next.Id)&&previous.Id!=next.Id))
                 throw new IOException("Pôvodný postup bol zmenený. Vyber ho znova.");
             if(plans.Any(x=>x!=previous&&Same(x.Name,next.Name)))throw new IOException("Tento názov už existuje. Zadaj iný názov.");
+            if(previous!=null&&ArmedGroupReferences(previous.Id))throw new IOException("Vypni naplanovanu skupinu pred upravou jej variantu.");
             if(previous!=null&&previous.Armed&&next.Steps.Any(s=>IsManualReview(s)&&s.Op!=commands[11]))throw new IOException("Pred pridaním ručného prezerania vypni plánovanie tohto postupu.");
             next.Armed=previous!=null&&previous.Armed;next.Daily=previous!=null&&previous.Daily;
             next.ScheduledFiles=previous==null?new string[0]:(previous.ScheduledFiles??new string[0]).ToArray();
             next.ConsumeScheduledFiles=previous!=null&&previous.ConsumeScheduledFiles;
             next.UseSlotMedia=previous!=null&&previous.UseSlotMedia;
             next.PrefixPool=previous==null?(bool?)null:previous.PrefixPool;
+            next.VariantPlanIds=previous==null?new string[0]:(previous.VariantPlanIds??new string[0]).ToArray();next.VariantMaxSeconds=previous==null?0:previous.VariantMaxSeconds;next.LastVariantName=previous==null?"":previous.LastVariantName;
             next.MediaAssignments=previous==null?new ScheduledMediaAssignment[0]:CopyAssignments(previous.MediaAssignments);
             next.ClaimedMinute=-1;
             next.ScheduledInFlight=previous==null?"":previous.ScheduledInFlight;next.ScheduledMediaResult=previous==null?"":previous.ScheduledMediaResult;
@@ -84,6 +86,7 @@ partial class MultiBridge {
             var before=plans;
             var removed=before.FirstOrDefault(x=>Same(x.Name,name));
             if(removed==null)throw new IOException("Postup už neexistuje.");
+            if(ArmedGroupReferences(removed.Id))throw new IOException("Vypni naplanovanu skupinu pred odstrananim jej variantu.");
             plans=before.Where(x=>x!=removed).ToList();
             try{Persist();}catch{plans=before;throw;}
             var first=plans.FirstOrDefault();RefreshPlans(first);

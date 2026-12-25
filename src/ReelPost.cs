@@ -289,7 +289,7 @@ partial class MultiBridge {
             return false;
         }
         async Task PrepareStory(string linkFile){
-            string link=String.IsNullOrWhiteSpace(linkFile)?null:PreviewStoryValue(linkFile);
+            string link=String.IsNullOrWhiteSpace(linkFile)?null:StoryReferenceValue(linkFile);
             AuditLink(link);
             if(!dryRun&&link==null&&String.IsNullOrEmpty(activeStoryFile)){await NavigateInstagram(3);return;}
             var scene=String.IsNullOrEmpty(activeStoryFile)?await GetStory(s=>s.Editor||s.StickerPanel||s.LinkForm,1):null;

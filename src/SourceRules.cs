@@ -242,7 +242,7 @@ partial class MultiBridge {
                 Background=night,Foreground=white,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=13};
             var root=GridOf("Auto,*,64","*");win.Content=root;
             var header=new W.StackPanel{Margin=new Thickness(22,16,22,10)};
-            header.Children.Add(Row(T("Zdroje pod\u013ea n\u00e1zvu postupu",23,white,true),Btn("Zasoby",OpenStock,"Ghost")));
+            header.Children.Add(Row(T("Zdroje pod\u013ea n\u00e1zvu postupu",23,white,true),Btn("Zasoby",OpenStock,"Ghost"),Btn("Story odkazy",OpenContainerStoryLinks,"Ghost")));
             var help=T("Vypl\u0148 prefix a vlastn\u00e9 zdroje. Najdlh\u0161ia zhoda od za\u010diatku n\u00e1zvu m\u00e1 prednos\u0165. Pl\u00e1nova\u010d vyber\u00e1 najstar\u0161ie vo\u013en\u00e9 m\u00e9di\u00e1; po potvrdenom importe ich presunie do Ko\u0161a.",12,muted);
             help.TextWrapping=TextWrapping.Wrap;header.Children.Add(help);At(root,header);
             var list=new W.StackPanel{Margin=new Thickness(22,0,22,10)};

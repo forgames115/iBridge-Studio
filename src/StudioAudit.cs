@@ -104,9 +104,22 @@ partial class MultiBridge {
         internal string[] Preflight(Plan p,bool phoneReady){
             var issues=new List<string>();
             if(!phoneReady)issues.Add("iPhone nie je pripojeny alebo pripraveny.");
-            try{Validate(p);CheckMovieDevice(p);}catch(Exception e){issues.Add(e.Message);}
+            try{Validate(p);ValidateStorySources(p);CheckMovieDevice(p);}catch(Exception e){issues.Add(e.Message);}
             try{
-                if(UsesSourcePool(p)){
+                if(HasPublishingGroup(p)){
+                    var variants=ResolvePublishingGroup(p);
+                    lock(SourceLock){
+                        var ledger=ReadPoolLedger();
+                        foreach(var variant in variants){
+                            var source=PlanSource(variant.Name);
+                            foreach(string role in RequiredSourceRoles(variant)){
+                                string dir=role=="Reel"?source.ReelFolder:source.StoryFolder;
+                                if(PoolCandidate(dir,role,ledger,f=>hub.HasOtherUse(f))==null)
+                                    issues.Add("Variant "+variant.Name+": chyba volne "+role+" medium.");
+                            }
+                        }
+                    }
+                }else if(UsesSourcePool(p)){
                     ValidateSourcePool(p);
                     var source=PlanSource(p.Name);
                     lock(SourceLock){

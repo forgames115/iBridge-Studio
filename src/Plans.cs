@@ -51,6 +51,9 @@ partial class MultiBridge {
         public string[] ScheduledFiles=new string[0];
         public bool UseSlotMedia;
         public bool? PrefixPool;
+        public string[] VariantPlanIds=new string[0];
+        public double VariantMaxSeconds;
+        public string LastVariantName="";
         public ScheduledMediaAssignment[] MediaAssignments=new ScheduledMediaAssignment[0];
         public int ClaimedMinute=-1;
         public bool ConsumeScheduledFiles;
@@ -59,7 +62,7 @@ partial class MultiBridge {
         public ScheduleSlot[] ScheduleSlots=new ScheduleSlot[0];
         public override string ToString(){return (Armed?new DateTime(Due).ToString("dd.MM HH:mm")+"   ":"")+Name;}
     }
-    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels","Post reel","Post story","Prezerať feed ručne","Prezerať Reels ručne"};
+    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels","Post reel","Post story","Prezerať feed ručne","Prezerať Reels ručne","Otvori\u0165 profil IG"};
     internal static bool IsManualReview(Step s){return s!=null&&(s.Op==commands[12]||s.Op==commands[13]||s.Op==commands[11]&&!String.IsNullOrWhiteSpace(s.StoryLinkFile));}
     bool manual,executing,loading,fault;
     Label progress;
@@ -163,7 +166,6 @@ partial class MultiBridge {
             movie.Movie.Validate();
         }
         foreach(var post in p.Steps.Where(x=>x!=null&&x.Op==commands[10]&&x.PublishReel))ReadReelCaptions(CaptionSource(p.Name,post));
-        foreach(var story in p.Steps.Where(x=>x!=null&&x.Op==commands[11])){if(!String.IsNullOrWhiteSpace(story.StoryLinkFile))ReadStoryLinks(story.StoryLinkFile);}
         foreach(var s in p.Steps)if(s==null||s.Condition<0||s.Condition>=Conditions.Length||!ValidAfter(s)||!commands.Contains(s.Op)||s.Op==commands[1]&&String.IsNullOrWhiteSpace(s.Target)||s.Op==commands[3]&&(s.Seconds<1||s.Seconds>3600))throw new IOException("Neplatný krok.");
     }
     Plan Draft(){
@@ -264,7 +266,7 @@ partial class MultiBridge {
         executing=true;ResetFailure();auditContainer="";int attempted=-1;
         var stepDelayRandom=new Random(Guid.NewGuid().GetHashCode());
         try{
-            Validate(p);CheckMovieDevice(p);if(phone==null||!phone.ready)await Connect();await Identity();
+            Validate(p);ValidateStorySources(p);CheckMovieDevice(p);if(phone==null||!phone.ready)await Connect();await Identity();
             for(int i=0;i<p.Steps.Count;i++){
                 attempted=i;Check();var s=p.Steps[i];progress.Text=p.Name+"   ·   "+(i+1)+" / "+p.Steps.Count+"\n"+s;
                 hub.StepStatus(identity,(i+1)+" / "+p.Steps.Count+" · "+s);
@@ -283,8 +285,9 @@ partial class MultiBridge {
                     case 3:await Delay(s.Seconds*1000);break;
                     case 4:await ReturnHome();break;
                     case 13:await ReviewInstagramManually(true);break;
+                    case 14:await NavigateInstagram(1);break;
                     case 12:await ReviewInstagramManually(false);break;
-                    case 11:await PrepareStory(s.StoryLinkFile);break;
+                    case 11:await PrepareStory(ActiveStoryLink(s));break;
                     case 10:{
                         string file=CaptionSource(p.Name,s);string caption=(s.PublishReel||dryRun)&&!String.IsNullOrWhiteSpace(file)?PickReelCaption(file):null;
                         AuditCaption(caption);await NavigateInstagram(2,caption,false,beforeStep!=null);break;
@@ -322,7 +325,7 @@ partial class MultiBridge {
         if(!review.Steps.All(s=>IsManualReview(s))||IsManualReview(posts.Steps[0]))return false;
         ReelPostTests();StoryDraftTests();
         if(commands[10]!="Post reel"||commands[11]!="Post story"||!Phone.ClipboardTests())return false;
-        DoubleTapTimer.Tests();ScheduledMediaTests();SourceRulesTests();AuditTests();
+        DoubleTapTimer.Tests();ScheduledMediaTests();SourceRulesTests();AuditTests();PublishingGroupTests();ContainerStoryTests();
         TestMovieOptions();if(!RecoveryTests()||!ScheduleTests()||!CalendarTest())return false;
         var probe=new Plan{Name="Popidu",Steps=new List<Step>{new Step{Op=commands[8],AfterSeconds=5},new Step{Op=commands[4]}}};
         var clone=CopyPlan(probe);Validate(clone);

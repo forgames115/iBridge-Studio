@@ -1,5 +1,11 @@
-# iBridge Studio 6.21 pre Windows
+# iBridge Studio 6.22 pre Windows
 
+
+## Novinky 6.22
+
+- V planovaci mozes vybrat skupinu ulozenych publikacnych postupov pre jeden iPhone a kontajner. Kazdy termin vyberie jeden variant. Zdroje captionov a medii sa urcuju podla jeho nazvu; skupiny nepodporuju automaticke sledovanie a interakcie.
+- V Zdrojoch otvor **Story odkazy**. Jeden priamy HTTPS link pre kazdy nazov kontajnera a iPhone sa pouzije po overenom prepnutiu kontajnera. Po premenovani kontajnera v Doritos nacitaj jeho aktualny nazov a nastav link pre tento nazov.
+- V editore je aj krok Otvorit profil IG, ktory otvara vlastny profil.
 
 ## Novinky 6.21
 
@@ -13,7 +19,7 @@ Aktuálnu zostavu vytvorí src/iBridge-Desktop.cmd alebo src/build.ps1. GitHub A
 
 ## Zostavenie a Advanced Touch
 
-Pre verziu 6.21 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
+Pre verziu 6.22 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
 
 V Nastaveniach otvor Advanced Touch a zapni Náhodnú vizuálnu odozvu. Od a Do nastavujú veľkosť odchýlky v percentách (0 až 30). Každý dotyk má vlastnú veľkosť krúžku, intenzitu výplne a dobu doznievania. Pri vypnutí zostane pevný vzhľad. Pre zobrazenie zapni krúžok dotyku. Tieto vizuálne efekty nemenia vstup do iPhonu.
 

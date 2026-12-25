@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -77,7 +77,10 @@ partial class MultiBridge {
                         string media=Chain.HasMixedMedia(plan)&&plan.UseSlotMedia?String.Join("  |  ",assigned.Select(f=>Chain.MediaRole(f)+": "+Path.GetFileName(f))):plan.UseSlotMedia?(assigned.Length>0?Path.GetFileName(assigned[0])+(assigned.Length>1?"  + "+(assigned.Length-1):""):"Bez priradeného média"):
                             (plan.ScheduledFiles.Length>0?"Spoločný rad: "+plan.ScheduledFiles.Length+" médií":"Bez prílohy");
                         bool missing=plan.UseSlotMedia&&(Chain.HasMixedMedia(plan)?!Chain.CompleteMixedPair(assigned):Chain.HasAutoPost(plan)&&assigned.Length==0);
-                        if(Chain.UsesSourcePool(plan)){
+                        if(Chain.HasPublishingGroup(plan)){
+                            At(lineRow,T("Skupina: "+plan.VariantPlanIds.Length+" varianty",13,green),0,4);
+                            At(lineRow,T(String.IsNullOrEmpty(plan.LastVariantName)?"Vyber pri starte":"Posledny: "+plan.LastVariantName,11,muted),1,4);
+                        }else if(Chain.UsesSourcePool(plan)){
                             var src=PlanSource(plan.Name);
                             var poolText=T(src==null?"Zdroje: chyba pravidlo":"Zdroje: "+src.Prefix,13,src==null?orange:white);
                             poolText.TextTrimming=TextTrimming.CharacterEllipsis;At(lineRow,poolText,0,4);
@@ -103,7 +106,8 @@ partial class MultiBridge {
                         var row=GridOf("25,25","*,10,186,10,Auto");
                         var name=T(plan.Name,14,white,true);name.ToolTip=plan.Name;At(row,name);
                         string sequence=String.Join("  →  ",plan.Steps.Select(x=>x.ToString()));
-                        if(Chain.UsesSourcePool(plan))sequence="Zdroje  |  "+sequence;
+                        if(Chain.HasPublishingGroup(plan))sequence="Skupina "+plan.VariantPlanIds.Length+" variantov  |  "+sequence;
+                        else if(Chain.UsesSourcePool(plan))sequence="Zdroje  |  "+sequence;
                         if(plan.ScheduledFiles.Length>0)sequence="Médiá ("+plan.ScheduledFiles.Length+")  →  "+sequence;
                         var detail=T(sequence,12,muted);detail.ToolTip=sequence+(plan.UseSlotMedia?Environment.NewLine+String.Join(Environment.NewLine,Chain.CopyAssignments(plan.MediaAssignments).OrderBy(a=>a.Minute).Select(a=>Chain.MinuteLabel(a.Minute)+" • "+Path.GetFileName(a.Path))):"");At(row,detail,1);
                         var timing=T(plan.Armed?LibraryView.ScheduleLabel(plan):"Bez časovača",13,plan.Armed?green:muted,true);timing.ToolTip=timing.Text;At(row,timing,0,2);

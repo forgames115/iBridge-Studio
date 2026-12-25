@@ -32,7 +32,7 @@ partial class MultiBridge {
                 sec+=step.Movie!=null?step.Movie.Minutes*60d:step.Op==commands[3]?step.Seconds:step.Op==commands[6]?10:step.Op==commands[10]&&step.PublishReel?180:3;
                 if(i+1<p.Steps.Count)sec+=step.MaxAfterSeconds;
             }
-            return Math.Max(1,sec);
+            return Math.Max(Math.Max(1,sec),p.VariantMaxSeconds);
         }
         static bool Overlap(Plan a,Plan b){return ScheduleVariants(a).Any(x=>ScheduleVariants(b).Any(y=>OverlapSingle(x,y)));}
         static bool OverlapSingle(Plan a,Plan b){

@@ -197,6 +197,58 @@ partial class MultiBridge {
                 if(err!=null)throw err;if(!captured)throw new Exception("Audit UI not captured");
             }
             Console.WriteLine("PASS stock counts, history, preflight and audit windows");
+            // Group variants use only their own approved publication steps and
+            // share the explicitly selected container. Group test is offline.
+            var pa=mixedChain.MakePlan("Container 8",false);pa.Name="Ita Goth A";
+            pa.Steps.Clear();pa.Steps.Add(new Chain.Step{Op=mixedChain.Commands[1],Target="Container 8"});
+            pa.Steps.Add(new Chain.Step{Op=mixedChain.Commands[14]});pa.Steps.Add(new Chain.Step{Op=mixedChain.Commands[10],PublishReel=true});
+            var pb=mixedChain.MakePlan("Container 8",false);pb.Name="Ita Goth B";
+            pb.Steps.Clear();pb.Steps.Add(new Chain.Step{Op=mixedChain.Commands[1],Target="Container 8"});
+            SaveContainerStory(new[]{new ContainerStoryRule{DeviceId=devices[0].D.Identity,DeviceName=devices[0].D.Name,Container="Container 8",Link="example.com/one"},
+                new ContainerStoryRule{DeviceId=devices[1].D.Identity,DeviceName=devices[1].D.Name,Container="Container 8",Link="example.org/two"}});
+            pb.Steps.Add(new Chain.Step{Op=mixedChain.Commands[11]});
+            if(mixedChain.ExpectedStoryLink(pb,pb.Steps.Last())!="https://example.com/one"||
+                m.Studio().EditorFor(devices[1].D.Identity).ExpectedStoryLink(pb,pb.Steps.Last())!="https://example.org/two")
+                throw new Exception("Container link routing");
+
+            var aa=mixedChain.SaveLibrary(pa,null,true);var bb=mixedChain.SaveLibrary(pb,null,true);
+            var watch=mixedChain.MakePlan("Container 8",false);watch.Name="Ineligible watch";
+            watch.Steps.Clear();watch.Steps.Add(new Chain.Step{Op=mixedChain.Commands[1],Target="Container 8"});
+            watch.Steps.Add(new Chain.Step{Op=mixedChain.Commands[9],Movie=new Chain.MovieOptions()});
+            var ww=mixedChain.SaveLibrary(watch,null,true);
+            var available=mixedChain.PublishingChoices(aa);
+            if(!available.Any(x=>x.Id==aa.Id)||!available.Any(x=>x.Id==bb.Id)||available.Any(x=>x.Id==ww.Id))throw new Exception("Publishing group filtering");
+            var groupTime=first.AddDays(1).AddHours(3);
+            try{mixedChain.ScheduleFor(aa.Id,groupTime,0,false,true,false,null,null,false,null,true,new[]{aa.Id,ww.Id});throw new Exception("Invalid group allowed");}catch(IOException){}
+            var group=mixedChain.ScheduleFor(aa.Id,groupTime,0,false,true,false,null,new[]{groupTime.AddHours(2)},false,null,true,new[]{aa.Id,bb.Id});
+            if(!Chain.HasPublishingGroup(group)||group.VariantPlanIds.Length!=2||group.ScheduleSlots.Length!=2||group.VariantMaxSeconds<=0||group.ScheduledFiles.Length!=0)
+                throw new Exception("Group schedule persistence");
+            OpenScheduleBoard();
+            try{
+                await Task.Delay(250);
+                var board=scheduleBoard;bool captured=false;Exception err=null;
+                var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};
+                timer.Tick+=(sender,args)=>{
+                    timer.Stop();var dialog=board.OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.IsVisible);
+                    try{if(dialog==null)throw new Exception("Group dialog missing");ScheduleCapture(dialog,"group-schedule-test.png");captured=true;}
+                    catch(Exception ex){err=ex;}finally{if(dialog!=null)dialog.Close();}
+                };
+                timer.Start();try{LibraryView.ShowSchedule(this,board,mixedChain,group);}finally{timer.Stop();}
+                if(err!=null)throw err;if(!captured)throw new Exception("Group dialog not captured");
+            }finally{if(scheduleBoard!=null)scheduleBoard.Close();}
+            {
+                bool captured=false;Exception err=null;
+                var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};
+                timer.Tick+=(sender,args)=>{
+                    timer.Stop();var dialog=OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.IsVisible&&w.Title=="Story odkazy");
+                    try{if(dialog==null)throw new Exception("Container links window missing");ScheduleCapture(dialog,"container-story-test.png");captured=true;}
+                    catch(Exception ex){err=ex;}finally{if(dialog!=null)dialog.Close();}
+                };
+                timer.Start();try{OpenContainerStoryLinks();}finally{timer.Stop();}
+                if(err!=null)throw err;if(!captured)throw new Exception("Container link UI not captured");
+            }
+            Console.WriteLine("PASS distinct Story links per device/container");
+            Console.WriteLine("PASS publishing variant group, one candidate per start and same container");
             Console.WriteLine("PASS prefix TXT, automatic folders, concurrent reservations and receipt ledger");
             Console.WriteLine("PASS mixed slot: Reel video and Story photo, separate times and planner dialog");
             Console.WriteLine("PASS 3 scheduled phones, 10:30 + 10:45, media, Reels settings and planner dialog");

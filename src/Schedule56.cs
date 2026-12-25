@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -97,14 +97,14 @@ partial class MultiBridge {
             if(first<=now)first=first.AddDays(1);
             SetOccurrence(p,first,p.RandomMinutes);
         }
-        internal Plan ScheduleFor(string key,DateTime first,int spread,bool repeat,bool arm,bool chime,string[] files=null,DateTime[] additional=null,bool consume=false,ScheduledMediaAssignment[] assignments=null,bool? prefixPool=null){
+        internal Plan ScheduleFor(string key,DateTime first,int spread,bool repeat,bool arm,bool chime,string[] files=null,DateTime[] additional=null,bool consume=false,ScheduledMediaAssignment[] assignments=null,bool? prefixPool=null,string[] variantIds=null){
             CheckLibrary();
             if(Busy||executing||hub.InUse(identity))throw new IOException("Najprv dokonči alebo zastav postup.");
             var old=plans.FirstOrDefault(x=>x.Id==key);
             if(old==null)throw new IOException("Postup už neexistuje.");
             var p=CopyPlan(old);
             if(arm){
-                Validate(p);CheckMovieDevice(p);
+                Validate(p);ValidateStorySources(p);CheckMovieDevice(p);
                 if(p.Steps.Any(s=>IsManualReview(s)&&s.Op!=commands[11]))throw new IOException("Ručné prezeranie feedu/Reels vyžaduje prítomnosť používateľa. Tento postup spusti ručne.");
                 if(first<=DateTime.Now)throw new IOException("Vyber budúci dátum a čas.");
                 if(first.Year>9997)throw new IOException("Vyber skorší rok.");
@@ -119,6 +119,13 @@ partial class MultiBridge {
                 if(assignments==null&&old.UseSlotMedia){
                     assignments=times.Length==1?p.ScheduledFiles.Select(f=>new ScheduledMediaAssignment{Path=f,Minute=MinuteOf(first)}).ToArray():CopyAssignments(old.MediaAssignments);
                 }
+                p.VariantPlanIds=(variantIds??old.VariantPlanIds??new string[0]).ToArray();
+                p.VariantMaxSeconds=0;
+                if(HasPublishingGroup(p)){
+                    if(p.ScheduledFiles.Length!=0)throw new IOException("Skupina pouziva Zdroje, odober manualne media.");
+                    p.VariantMaxSeconds=EstimatePublishingGroup(p);
+                    p.PrefixPool=true;p.ConsumeScheduledFiles=true;p.UseSlotMedia=false;p.MediaAssignments=new ScheduledMediaAssignment[0];
+                }else{
                 p.PrefixPool=prefixPool??(old.PrefixPool.HasValue?old.PrefixPool:
                     p.ScheduledFiles.Length==0&&!old.UseSlotMedia&&!consume&&SourcePoolAvailable(p)?(bool?)true:null);
                 if(UsesSourcePool(p)){
@@ -130,6 +137,7 @@ partial class MultiBridge {
                 p.MediaAssignments=p.UseSlotMedia?CheckAssignments(p.ScheduledFiles,times,assignments):new ScheduledMediaAssignment[0];
                 if(p.UseSlotMedia&&HasAutoPost(p)&&!HasMixedMedia(p)&&!repeat&&p.MediaAssignments.GroupBy(a=>a.Minute).Any(g=>g.Count()>1))throw new IOException("Pri jednorazovom Post Reel priraď najviac jedno médium ku každému času. Pre ďalšie videá pridaj ďalšie časy.");
                 CheckMixedAssignments(p,times);
+                }
                 }
                 p.ClaimedMinute=-1;
                 SetOccurrences(p,times,spread);
@@ -217,10 +225,30 @@ partial class MultiBridge {
                 var picks=Row(wall.Btn("09:30",()=>preset(9)),wall.Btn("21:30",()=>preset(21)),day);
                 picks.Margin=new Thickness(0,10,0,10);pane.Children.Add(picks);
                 var chime=new W.CheckBox{Content="Zvuk Windows pri štarte",IsChecked=current.Chime,Margin=new Thickness(0,0,0,10)};pane.Children.Add(chime);var files=current.ScheduledFiles??new string[0];bool consume=current.ConsumeScheduledFiles||files.Length>0;
+                var variants=chain.PublishingChoices(current);
+                var groupEnabled=new W.CheckBox{Content="N\u00e1hodn\u00e1 skupina publika\u010dn\u00fdch postupov",IsChecked=Chain.HasPublishingGroup(current),IsEnabled=variants.Length>=2||Chain.HasPublishingGroup(current),Margin=new Thickness(0,0,0,5)};
+                pane.Children.Add(groupEnabled);
+                var groupPanel=new W.StackPanel{Margin=new Thickness(14,0,0,9),Visibility=groupEnabled.IsChecked==true?Visibility.Visible:Visibility.Collapsed};
+                var chosenVariants=new System.Collections.Generic.Dictionary<string,W.CheckBox>(StringComparer.OrdinalIgnoreCase);
+                foreach(var option in variants){
+                    var label=option.Name+"  |  "+(option.Steps.Any(s=>s.Op=="Post reel")?"Reel ":"")+(option.Steps.Any(s=>s.Op=="Post story")?"Story":"")+(Chain.SourcePoolAvailable(option)?"":"  |  chybaju Zdroje");
+                    var check=new W.CheckBox{Content=label,IsChecked=(current.VariantPlanIds??new string[0]).Contains(option.Id,StringComparer.OrdinalIgnoreCase),Margin=new Thickness(0,2,0,2)};
+                    chosenVariants[option.Id]=check;groupPanel.Children.Add(check);
+                }
+                var groupHint=T("Pri starte vyberie jeden ozna\u010deny cely postup v rovnakom kontajneri. Potrebne media zoberie z jeho Zdroja.",12,muted);
+                groupHint.TextWrapping=TextWrapping.Wrap;groupPanel.Children.Add(groupHint);pane.Children.Add(groupPanel);
+                if(variants.Length<2){
+                    var insufficient=T("Skupina vyzaduje aspon dva ulozene publikacne postupy v rovnakom kontajneri.",11,muted);
+                    insufficient.TextWrapping=TextWrapping.Wrap;pane.Children.Add(insufficient);
+                }
                 var matched=PlanSource(current.Name);
                 bool canPool=Chain.SourcePoolAvailable(current);
                 var poolCheck=new W.CheckBox{Content="Automaticky z priecinkov Zdroje",IsChecked=Chain.UsesSourcePool(current),IsEnabled=canPool||Chain.UsesSourcePool(current),Margin=new Thickness(0,0,0,6)};
                 pane.Children.Add(poolCheck);
+                groupEnabled.Checked+=(sender,args)=>{groupPanel.Visibility=Visibility.Visible;poolCheck.IsChecked=true;poolCheck.IsEnabled=false;};
+                groupEnabled.Unchecked+=(sender,args)=>{groupPanel.Visibility=Visibility.Collapsed;poolCheck.IsEnabled=canPool||Chain.UsesSourcePool(current);};
+                if(groupEnabled.IsChecked==true){poolCheck.IsChecked=true;poolCheck.IsEnabled=false;}
+
                 var poolLabel=T(matched==null?"Ziadne pravidlo podla nazvu.":("Pravidlo: "+matched.Prefix+
                     (String.IsNullOrWhiteSpace(matched.CaptionFile)?"":" | TXT: "+Path.GetFileName(matched.CaptionFile))+
                     (canPool?" | priecinky pripravene":" | dopln chybajuce priecinky")),12,canPool?green:muted);
@@ -307,7 +335,8 @@ partial class MultiBridge {
                         int spread=0;
                         if(arm&&!int.TryParse(extra.Text,out spread))throw new IOException("Zadaj počet minút.");
                         var assigned=files.Select(f=>new Chain.ScheduledMediaAssignment{Path=f,Minute=map.ContainsKey(f)?map[f]:-1}).ToArray();
-                        result=chain.ScheduleFor(current.Id,times[0],spread,day.IsChecked==true,arm,chime.IsChecked==true,files,times.Skip(1).ToArray(),consume,assigned,poolCheck.IsChecked==true);
+                        if(arm&&groupEnabled.IsChecked==true&&chosenVariants.Count(kv=>kv.Value.IsChecked==true)<2)throw new IOException("Vyber aspon dva varianty.");
+                        result=chain.ScheduleFor(current.Id,times[0],spread,day.IsChecked==true,arm,chime.IsChecked==true,files,times.Skip(1).ToArray(),consume,assigned,poolCheck.IsChecked==true,groupEnabled.IsChecked==true?chosenVariants.Where(kv=>kv.Value.IsChecked==true).Select(kv=>kv.Key).ToArray():new string[0]);
                         win.DialogResult=true;
                     }catch(Exception e){warn.Text=e.Message;}
                 };

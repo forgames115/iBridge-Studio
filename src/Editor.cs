@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -297,13 +297,15 @@ partial class MultiBridge {
                     if(kind==11){
                         var options=new StackPanel{Margin=new Thickness(0,5,0,5)};
                         var preview=Field(1024);preview.IsReadOnly=true;preview.TextWrapping=TextWrapping.Wrap;preview.MinHeight=40;
-                        options.Children.Add(T("Dom\u00e9ny a odkazy z TXT (volite\u013en\u00e9)",12,muted));
+                        string storySource=chain.ExpectedStoryLink(draft,step);
+                        var storyLabel=T(!String.IsNullOrWhiteSpace(storySource)&&!String.Equals(storySource,step.StoryLinkFile,StringComparison.OrdinalIgnoreCase)?"Link kontajnera: "+storySource:"Dom\u00e9ny a odkazy z TXT (volite\u013en\u00e9)",12,muted);
+                        storyLabel.ToolTip=storySource;options.Children.Add(storyLabel);
                         var input=Field(1024);input.Text=step.StoryLinkFile??"";
                         input.TextChanged+=(sender,args)=>{step.StoryLinkFile=input.Text;preview.Text="";Mark();};
                         var picker=Button("Vybra\u0165 TXT",()=>{var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Text (*.txt)|*.txt",CheckFileExists=true};if(dlg.ShowDialog(View)==true)input.Text=dlg.FileName;});
                         var row=GridOf("Auto","*,Auto");At(row,input);At(row,picker,0,1);options.Children.Add(row);
                         var copy=Button("Kop\u00edrova\u0165",()=>{if(!String.IsNullOrWhiteSpace(preview.Text))System.Windows.Clipboard.SetText(preview.Text);});
-                        options.Children.Add(Row(Button("N\u00e1h\u013ead odkazu",()=>preview.Text=Chain.PreviewStoryValue(step.StoryLinkFile)),copy));
+                        options.Children.Add(Row(Button("N\u00e1h\u013ead odkazu",()=>preview.Text=Chain.StoryReferenceValue(chain.ExpectedStoryLink(draft,step))),copy));
                         options.Children.Add(preview);
                         var guide=T("Vyber m\u00e9dium. Aplik\u00e1cia over\u00ed n\u00e1lepku, vlo\u017e\u00ed URL a otvor\u00ed zdie\u013eanie. Posledn\u00fd krok vy\u017eaduje potvrdenie. Story neprid\u00e1va hudbu.",11,muted);
                         guide.TextWrapping=TextWrapping.Wrap;options.Children.Add(guide);
