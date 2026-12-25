@@ -599,6 +599,16 @@ asyncio.run(send())");
         if(args.Length>0&&args[0]=="--ui-test")return UiTest();
         if(args.Length>0&&args[0]=="--usb-ui")return UsbUi();
         if(args.Length>0&&args[0]=="--selftest")return SelfTest();
+        if(args.Length>0&&args[0]=="--recycle-test"){
+            string fixture=Path.Combine(Path.GetTempPath(),"iBridge-recycle-test-"+Guid.NewGuid().ToString("N")+".mp4");
+            try{
+                File.WriteAllBytes(fixture,new byte[]{1,2,3});
+                byte[] hash;using(var sha=SHA256.Create())hash=sha.ComputeHash(File.ReadAllBytes(fixture));
+                if(!DesktopRecycle.MatchesUpload(fixture,hash)||!DesktopRecycle.SafePath(fixture))return 2;
+                return DesktopRecycle.Move(fixture)&&!File.Exists(fixture)?0:3;
+            }catch(Exception e){Console.WriteLine(e.Message);return 4;}
+            finally{if(File.Exists(fixture))File.Delete(fixture);}
+        }
         if(args.Length>0&&args[0]=="--identify"){try{var found=CachedDevices();var fast=Discover(true);foreach(var item in found)Console.WriteLine(item.Id+" "+item.Model+" "+item.OS);return found.Length>0&&found.All(v=>fast.Any(x=>x.Identity==v.Identity&&x.Id==v.Id))?0:3;}catch(Exception ex){Console.WriteLine(ex.Message);return 4;}}
         if(args.Length>0&&args[0]=="--bench"){
             benchmark=true;

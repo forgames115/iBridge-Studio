@@ -26,15 +26,16 @@ partial class MultiBridge {
             }
         }
         static double EstimatedSeconds(Plan p){
-            double sec=(p.ScheduledFiles??new string[0]).Length*15d;
+            double sec=Chain.UsesSourcePool(p)?(p.Steps.Count(s=>s.Op==commands[10]||s.Op==commands[11])*30d):(p.UseSlotMedia?CopyAssignments(p.MediaAssignments).GroupBy(a=>a.Minute).Select(g=>g.Count()).DefaultIfEmpty(0).Max():(p.ScheduledFiles??new string[0]).Length)*15d;
             for(int i=0;i<p.Steps.Count;i++){
                 var step=p.Steps[i];
-                sec+=step.Movie!=null?step.Movie.Minutes*60d:step.Op==commands[3]?step.Seconds:step.Op==commands[6]?10:3;
-                if(i+1<p.Steps.Count)sec+=step.AfterSeconds;
+                sec+=step.Movie!=null?step.Movie.Minutes*60d:step.Op==commands[3]?step.Seconds:step.Op==commands[6]?10:step.Op==commands[10]&&step.PublishReel?180:3;
+                if(i+1<p.Steps.Count)sec+=step.MaxAfterSeconds;
             }
             return Math.Max(1,sec);
         }
-        static bool Overlap(Plan a,Plan b){
+        static bool Overlap(Plan a,Plan b){return ScheduleVariants(a).Any(x=>ScheduleVariants(b).Any(y=>OverlapSingle(x,y)));}
+        static bool OverlapSingle(Plan a,Plan b){
             DateTime x=ScheduleAnchor(a),y=ScheduleAnchor(b);
             double ax=EstimatedSeconds(a)+60d*a.RandomMinutes,by=EstimatedSeconds(b)+60d*b.RandomMinutes;
             if(x<y&&a.Daily)x=x.AddDays(Math.Max(0,(int)Math.Floor((y-x).TotalDays)));
@@ -100,16 +101,18 @@ partial class MultiBridge {
                         try{
                             var chain=m.Studio().EditorFor(move.Device);
                             var plan=chain.LibraryPlans().Single(p=>p.Id==move.Id&&p.Armed&&p.Due==move.Due);
+                            if(Chain.ActiveSlots(plan).Length>1){LibraryView.ShowSchedule(this,win,chain,plan);draw();return;}
                             var time=ChooseTime(win,day,Chain.ScheduleAnchor(plan));
                             if(!time.HasValue)return;
-                            chain.ScheduleFor(plan.Id,time.Value,plan.RandomMinutes,plan.Daily,true,plan.Chime,plan.ScheduledFiles);
+                            chain.ScheduleFor(plan.Id,time.Value,plan.RandomMinutes,plan.Daily,true,plan.Chime,plan.ScheduledFiles,null,plan.ConsumeScheduledFiles);
                             info.Text="Presunuté · "+plan.Name+" · "+time.Value.ToString("dd.MM. HH:mm");info.Foreground=green;
                         }catch(Exception ex){info.Text=ex.Message;info.Foreground=orange;}
                         draw();
                     };
                     var entries=tiles.Values.SelectMany(t=>m.Studio().EditorFor(t.D.Identity).LibraryPlans()
-                        .Where(p=>p.Armed&&(new DateTime(p.Due).Date==day||p.Daily&&new DateTime(p.Due).Date<day))
-                        .Select(p=>new{Device=t.D.Identity,Name=t.D.Name,Plan=p,Time=new DateTime(p.Due).Date==day?new DateTime(p.Due):Chain.ScheduleAnchor(p)}));
+                        .Where(p=>p.Armed)
+                        .SelectMany(p=>Chain.ActiveSlots(p).Where(s=>new DateTime(s.Due).Date==day||p.Daily&&new DateTime(s.Due).Date<day)
+                        .Select(s=>new{Device=t.D.Identity,Name=t.D.Name,Plan=p,Time=new DateTime(s.Due).Date==day?new DateTime(s.Due):day+new DateTime(s.Anchor).TimeOfDay})));
                     foreach(var entry in entries.OrderBy(z=>z.Time.TimeOfDay)){
                         var plan=entry.Plan;
                         var stack=new W.StackPanel();

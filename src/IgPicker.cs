@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 partial class MultiBridge {
     partial class Chain {
-        static bool NextLabel(string key){return key=="next"||key=="dalej"||key=="balej"||key=="oalej";} 
+        static bool NextLabel(string key){return key=="next"||key=="dalej"||key=="balej"||key=="oalej";}
         internal static PointF? PickerTarget(Bitmap b,bool next){
             string reason;return PickerTarget(b,next,out reason);
         }
@@ -13,6 +13,10 @@ partial class MultiBridge {
         // All dimensions come from the current frame. The Recents bar can
         // move when the Edits promo or the templates shortcut is dismissed.
         internal static PointF? PickerTarget(Bitmap b,bool next,out string reason){
+            RectangleF ignored;return PickerTarget(b,next,out reason,out ignored);
+        }
+        internal static PointF? PickerTarget(Bitmap b,bool next,out string reason,out RectangleF region,bool requireVideo=false){
+            region=RectangleF.Empty;
             reason="Skontroluj výber médií pre nový Reel.";
             if(b==null||b.Width<320||b.Height<b.Width*1.6)return null;
             int w=b.Width,h=b.Height;
@@ -81,6 +85,31 @@ partial class MultiBridge {
                 if(hasNext||!emptyFooter&&cancel){
                     reason="Výber už prebieha. Skontroluj médiá ručne.";return null;
                 }
+                // First media tile, not the camera or the next tile. Find the
+                // camera row's bottom edge on the current screen before
+                // extending the touch vertically. Keep away from selection badge.
+                int lastFlat=top+(int)(w*.32),miss=0;
+                for(int yy=lastFlat;yy<Math.Min(h*.85,top+w*.76);yy+=Math.Max(1,w/260)){
+                    int same=0;
+                    foreach(double xx in new[]{.035,.075,.105,.23,.26,.29}){
+                        var c=b.GetPixel((int)(w*xx),yy);
+                        if(Math.Abs(c.R-bg)<12&&Math.Abs(c.G-bg)<12&&Math.Abs(c.B-bg)<12)same++;
+                    }
+                    if(same>=5){lastFlat=yy;miss=0;}else if(++miss>=3)break;
+                }
+                if(requireVideo){
+                    // Duration belongs to the newest media cell, not a neighbour.
+                    // Fail closed whenever it cannot be identified as a video.
+                    var tileBounds=new Rectangle((int)(w*.34),top,(int)(w*.33),Math.Max(1,lastFlat-top));
+                    using(var tile=b.Clone(tileBounds,System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                    using(var enlarged=new Bitmap(tile,900,Math.Max(1,(int)(900.0*tile.Height/tile.Width)))){
+                        string raw=Reader.Scan(enlarged).Text;
+                        if(!System.Text.RegularExpressions.Regex.IsMatch(raw,@"(?<!\d)\d{1,2}:\d{2}(?!\d)")){
+                            reason="Reel: v prvej polozke sa nepotvrdila dlzka videa. Fotku nevyberam.";return null;
+                        }
+                    }
+                }
+                region=RectangleF.FromLTRB(.38f,(float)((top+w*.065)/h),.625f,(float)((lastFlat-w*.045)/h));
                 reason="";return new PointF(.50f,(float)((top+w*.18)/h));
             }
             // Only the first picker Next. Reject Share, the editor, an
@@ -119,7 +148,11 @@ partial class MultiBridge {
                 if(c.B>168&&c.B>c.R+60&&c.B>c.G+45)blue++;
             }
             if(blue<72)return null;
-            reason="";return new PointF((float)hit.x,(float)hit.y);
+            var point=new PointF((float)hit.x,(float)hit.y);
+            var bounds=FindBlueBounds(b);
+            region=bounds.HasValue&&bounds.Value.Contains(point)?PostTapRegions.Inset(bounds.Value,.18f,.24f):
+                PostTapRegions.Around(point,.023f,(float)(.018*w/h));
+            reason="";return point;
         }
     }
 }

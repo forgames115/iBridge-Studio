@@ -14,7 +14,8 @@ partial class MultiBridge {
         static bool Same(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
         internal static Plan CopyPlan(Plan p){
             if(p==null||p.Steps==null||p.Steps.Any(s=>s==null))throw new IOException("Chýbajú kroky postupu.");
-            return new Plan{Id=p.Id,Name=p.Name,State=p.State,ScheduledFiles=(p.ScheduledFiles??new string[0]).ToArray(),Due=p.Due,Chime=p.Chime,BaseDue=p.BaseDue,RandomMinutes=p.RandomMinutes,Armed=p.Armed,Daily=p.Daily,
+            return new Plan{Id=p.Id,Name=p.Name,State=p.State,ScheduledFiles=(p.ScheduledFiles??new string[0]).ToArray(),ConsumeScheduledFiles=p.ConsumeScheduledFiles,UseSlotMedia=p.UseSlotMedia,PrefixPool=p.PrefixPool,ClaimedMinute=p.ClaimedMinute,MediaAssignments=CopyAssignments(p.MediaAssignments),ScheduledInFlight=p.ScheduledInFlight,ScheduledMediaResult=p.ScheduledMediaResult,Due=p.Due,Chime=p.Chime,BaseDue=p.BaseDue,RandomMinutes=p.RandomMinutes,Armed=p.Armed,Daily=p.Daily,
+                ScheduleSlots=(p.ScheduleSlots??new ScheduleSlot[0]).Select(s=>new ScheduleSlot{Anchor=s.Anchor,Due=s.Due}).ToArray(),
                 Steps=p.Steps.Select(s=>s.CloneStep()).ToList()};
         }
         bool NormalizeIds(){
@@ -52,8 +53,16 @@ partial class MultiBridge {
             if(!saveAs&&(previous==null||!String.IsNullOrEmpty(next.Id)&&previous.Id!=next.Id))
                 throw new IOException("Pôvodný postup bol zmenený. Vyber ho znova.");
             if(plans.Any(x=>x!=previous&&Same(x.Name,next.Name)))throw new IOException("Tento názov už existuje. Zadaj iný názov.");
+            if(previous!=null&&previous.Armed&&next.Steps.Any(s=>IsManualReview(s)&&s.Op!=commands[11]))throw new IOException("Pred pridaním ručného prezerania vypni plánovanie tohto postupu.");
             next.Armed=previous!=null&&previous.Armed;next.Daily=previous!=null&&previous.Daily;
             next.ScheduledFiles=previous==null?new string[0]:(previous.ScheduledFiles??new string[0]).ToArray();
+            next.ConsumeScheduledFiles=previous!=null&&previous.ConsumeScheduledFiles;
+            next.UseSlotMedia=previous!=null&&previous.UseSlotMedia;
+            next.PrefixPool=previous==null?(bool?)null:previous.PrefixPool;
+            next.MediaAssignments=previous==null?new ScheduledMediaAssignment[0]:CopyAssignments(previous.MediaAssignments);
+            next.ClaimedMinute=-1;
+            next.ScheduledInFlight=previous==null?"":previous.ScheduledInFlight;next.ScheduledMediaResult=previous==null?"":previous.ScheduledMediaResult;
+            next.ScheduleSlots=previous==null?new ScheduleSlot[0]:(previous.ScheduleSlots??new ScheduleSlot[0]).Select(s=>new ScheduleSlot{Anchor=s.Anchor,Due=s.Due}).ToArray();
             next.BaseDue=previous==null?0:previous.BaseDue;next.RandomMinutes=previous==null?0:previous.RandomMinutes;next.Chime=previous!=null&&previous.Chime;
             next.Due=previous==null?DateTime.Now.AddMinutes(10).Ticks:previous.Due;
             next.State="Uložené";
@@ -86,7 +95,7 @@ partial class MultiBridge {
             if(LookupName(key)!=null)return;
             string label=next.Name;int i=1;
             while(LookupId(next.Name)!=null)next.Name=label+" (profil "+i+++")";
-            next.Id=key;next.Armed=next.Daily=false;Validate(next);CheckMovieDevice(next);
+            next.Id=key;next.Armed=next.Daily=false;next.ScheduleSlots=new ScheduleSlot[0];Validate(next);CheckMovieDevice(next);
             plans.Add(next);
             try{Persist();}catch{plans.Remove(next);throw;}
             RefreshPlans(saved.SelectedItem as Plan);

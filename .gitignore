@@ -1,0 +1,11 @@
+
+# Local build and test output (never commit phone screenshots or diagnostic logs)
+/src/iBridgeStudio5.exe
+/src/*.png
+/src/*.log
+/src/caption-probe-*
+/src/ui-result.txt
+/*.png
+/ui-result.txt
+
+/src/usb-result.txt

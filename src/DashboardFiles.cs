@@ -6,7 +6,7 @@ using System.Windows;
 using W=System.Windows.Controls;
 
 partial class MultiBridge {
-    // Only the dashboard's single-use attachments enter this path.
+    // Only explicitly selected single-use attachments enter this path.
     static class DesktopRecycle {
         [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("947AAB5F-0A5C-4C13-B4D6-4BF7836FC9F8"),
          System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
@@ -91,7 +91,7 @@ partial class MultiBridge {
             var cmp=StringComparer.OrdinalIgnoreCase;
             return attachments.Values.Any(b=>b.Files.Contains(path,cmp))||
                 Rows.Any(r=>cmp.Equals(r.Tag as string,path))||
-                panels.Values.Any(c=>c.LibraryPlans().Any(p=>p.Armed&&p.ScheduledFiles.Contains(path,cmp)));
+                panels.Values.Any(c=>c.LibraryPlans().Any(p=>p.ScheduledFiles!=null&&p.ScheduledFiles.Contains(path,cmp)));
         }
         internal async System.Threading.Tasks.Task RecycleConfirmed(Attachments batch,string path,byte[] hash){
             batch.Remove(path);

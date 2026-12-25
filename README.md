@@ -1,8 +1,19 @@
-﻿# iBridge Studio 6.1 pre Windows
+# iBridge Studio 6.21 pre Windows
+
+
+## Novinky 6.21
+
+- **Zdroje:** pravidlá podľa začiatku názvu postupu. Priradiť možno TXT captionov, priečinok videí pre Reel a priečinok fotiek pre Story. V plánovači voľba Automaticky z priečinkov Zdroje vyberie najstaršie voľné médium pri štarte, samostatne pre každý typ. Potvrdený import je zaznamenaný; neoverený import sa neopakuje. PC originál sa po potvrdení a kontrole SHA-256 presunie do Koša len ak nie je potrebný inde.
+- **Plánovač:** viac časov pre jeden postup, samostatné priradenie Reel videa a Story fotky, chronologický rozpis a filter kontajnerov. Pri kombinácii médií sa každé prenesie pred príslušným krokom.
+- **Zásoby:** počty dostupných položiek a upozornenia pri najviac dvoch položkách alebo chybnom zdroji. **História:** lokálne uložené výsledky, vybrané captiony, odkazy, zariadenia a overené kontajnery. Odoslaný, ale nepotvrdený výsledok sa nepovažuje za potvrdené zverejnenie.
+- **Editor:** kontrola pripravenosti, kopírovanie postupu a Test bez publikovania. Test sa zastaví pred prvým možným zverejnením; zvyšné kroky možno otestovať samostatne. Ak importuje médium, testovacia kópia zostane v iPhone, PC originál sa nespotrebuje.
+- **Post Reel:** ak je povolené zverejnenie a caption z TXT, prejde overené obrazovky. **Post Story:** podporuje odkaz z TXT, overenie nálepky a potvrdenie pred zdieľaním. Hudba sa nepridáva. Pri neoverenej obrazovke sa postup zastaví. Skutočná verzia Instagramu a výber média vyžadujú skúšku na konkrétnom iPhone.
+
+Aktuálnu zostavu vytvorí src/iBridge-Desktop.cmd alebo src/build.ps1. GitHub Actions zostavuje artefakt z aktuálneho zdrojového kódu. EXE v koreni je stará archívna verzia 5.9, nie aktuálny build.
 
 ## Zostavenie a Advanced Touch
 
-Pre verziu 6.1 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
+Pre verziu 6.21 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
 
 V Nastaveniach otvor Advanced Touch a zapni Náhodnú vizuálnu odozvu. Od a Do nastavujú veľkosť odchýlky v percentách (0 až 30). Každý dotyk má vlastnú veľkosť krúžku, intenzitu výplne a dobu doznievania. Pri vypnutí zostane pevný vzhľad. Pre zobrazenie zapni krúžok dotyku. Tieto vizuálne efekty nemenia vstup do iPhonu.
 
@@ -28,7 +39,7 @@ Profil, Post reel a Post story v spoločnej lište zachovajú skupinu. Pri Story
 
 Ulož si pre každý iPhone vlastný postup. Príklad krokov je Popidu → Doritos Legacy → Kontajner → Domov → Instagram → Sledovanie Reels. Sledovanie otvorí kartu samo. Samostatný starší krok Otvoriť Reels môže vyžadovať kalibráciu. Na ďalší čas s iným kontajnerom ulož kópiu pod iným názvom.
 
-V Plánovači vyber telefón, postup a budúci čas podľa hodín Windows. Každý postup má jeden termín, jednorazovo alebo denne. Voliteľný rozptyl pridáva 0 až zadaný počet minút v rámci dňa. V prehľade vidíš konkrétny čas. Zmeny sledovania sa uložia do postupu. Prílohy nechaj v PC na pôvodnom mieste. Pred prvým krokom ich prijme iBridge Photos. Pri chybe prenosu postup nepokračuje.
+V Plánovači vyber telefón, postup a budúci čas podľa hodín Windows. Každý postup môže mať viac termínov, jednorazovo alebo denne. Voliteľný rozptyl pridáva 0 až zadaný počet minút v rámci dňa. V prehľade vidíš konkrétny čas. Zmeny sledovania sa uložia do postupu. Prílohy nechaj v PC na pôvodnom mieste. Pred prvým krokom ich prijme iBridge Photos. Pri chybe prenosu postup nepokračuje.
 
 Nechaj počítač bdelý, Studio spustené a telefóny pripojené, odomknuté a online. Zvukové upozornenie hrá na PC. Hlasitosť videí nastav na telefónoch. Rôzne iPhony pracujú súčasne. Pri obsadení toho istého telefónu po viac ako dvoch minútach môže termín prepadnúť.
 
@@ -36,7 +47,7 @@ Nechaj počítač bdelý, Studio spustené a telefóny pripojené, odomknuté a 
 
 Na iPhone 12 Pro, 8 a 8 Plus použi tmavý režim, zvislú obrazovku a Instagram so spodnou lištou. Pri vypnutých spoločných gestách môžeš spúšťať akcie nezávisle na viacerých telefónoch. Pri zapnutých gestách použi horný panel skupiny. V Postupoch pridaj za Otvoriť Instagram cez + Krok jednu z možností.
 
-- **Post reel** otvorí profil → + → Reel, vyberie najnovšiu fotku alebo video z Recents a stlačí prvé Next/Ďalej vpravo dole. Nič nezverejní.
+- **Post reel** otvorí profil a tvorbu Reelu. Ak je v kroku povolené zverejnenie, používa zvolený TXT captionov a overuje výsledok; Test bez publikovania zastaví pred posledným klikom.
 - **Post story** otvorí profil → + → Story/Príbeh. Zastaví sa pri výbere média. Fotku alebo video si vyberáš sám.
 
 Pokračovanie závisí od rozpoznania ovládacích prvkov. Pokračovať alebo Continue sa potvrdzuje až po opakovanom rozpoznaní dialógu vrátane oboch ďalších možností. Názov účtu sa tým neoveruje.

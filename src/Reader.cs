@@ -8,7 +8,7 @@ using Windows.Storage.Streams;
 using System.Runtime.InteropServices.WindowsRuntime;
 class Reader {
  static T Wait<T>(Windows.Foundation.IAsyncOperation<T> op){int n=0;while(op.Status==Windows.Foundation.AsyncStatus.Started){if(n++>1000)throw new TimeoutException();System.Threading.Thread.Sleep(5);}return op.GetResults();}
- public static OcrResult Scan(Bitmap image){
+ public static OcrResult Scan(Bitmap image,string language=null){
  using(var ms=new MemoryStream()){
  image.Save(ms,System.Drawing.Imaging.ImageFormat.Png);
  ms.Position=0;
@@ -16,7 +16,11 @@ class Reader {
  using(var writer=new DataWriter(input)){writer.WriteBytes(ms.ToArray()); Wait<uint>(writer.StoreAsync());writer.DetachStream();}input.Seek(0);
  var decoder=Wait(BitmapDecoder.CreateAsync(input));
  using(var bmp=Wait(decoder.GetSoftwareBitmapAsync())){
- var engine=OcrEngine.TryCreateFromUserProfileLanguages();
+ OcrEngine engine=null;
+ if(!String.IsNullOrEmpty(language)){
+    try{var lang=new Windows.Globalization.Language(language);if(OcrEngine.IsLanguageSupported(lang))engine=OcrEngine.TryCreateFromLanguage(lang);}catch(ArgumentException){}
+ }
+ if(engine==null)engine=OcrEngine.TryCreateFromUserProfileLanguages();
  if(engine==null)throw new IOException("Chýba OCR jazyk vo Windows");
  return Wait(engine.RecognizeAsync(bmp));
  }

@@ -41,6 +41,7 @@ partial class MultiBridge {
         internal bool CanWatch{get{return meta!=null&&new[]{"iPhone13,3","iPhone10,1","iPhone10,4","iPhone10,2","iPhone10,5"}.Contains(meta.Model);}}
         internal void CheckMovieDevice(Plan p){
             if(!CanWatch&&p.Steps.Any(s=>s.Op==commands[10]||s.Op==commands[11]))throw new IOException("Post reel a Post story sú dostupné na iPhone 12 Pro, 8 a 8 Plus.");
+            if(!CanWatch&&p.Steps.Any(s=>IsManualReview(s)))throw new IOException("Ručné prezeranie feedu a Reels je dostupné na iPhone 12 Pro, 8 a 8 Plus.");
             if(!CanWatch&&p.Steps.Any(s=>s.Op==commands[9]))throw new IOException("Sledovanie Reels je dostupné na iPhone 12 Pro, 8 a 8 Plus.");
         }
         static void TestMovieOptions(){

@@ -79,7 +79,7 @@ partial class MultiBridge {
             }
             return new PointF(.5f,(top+bottom)*.5f/h);
         }
-        internal async Task ContinueInstagram(){
+        internal async Task ContinueInstagram(bool varyReel=false){
             if(!IgModel(meta.Model))return;
             Check();
             for(int i=0;i<3;i++){
@@ -96,7 +96,8 @@ partial class MultiBridge {
                             if(!second.HasValue||Math.Abs(first.Value.Y-second.Value.Y)>.005)
                                 throw new IOException("Obrazovka Instagramu sa zmenila. Skontroluj profil.");
                             Note("Instagram • Pokračovať");
-                            await Tap(.5f,second.Value.Y,1,1250);
+                            if(varyReel)await PostRegionTap("continue",second.Value,PostTapRegions.Around(second.Value,.28f,.019f*fresh.Width/fresh.Height),1250);
+                            else await Tap(.5f,second.Value.Y,1,1250);
                             for(int j=0;j<20;j++){
                                 Check();
                                 using(var current=await Fresh(phone)){
@@ -134,6 +135,17 @@ partial class MultiBridge {
                     var target=IgTarget(b,"profile");
                     if(!ReelsBar(b)||!target.HasValue||Math.Abs(target.Value.X-.9)>.001||
                         Math.Abs(target.Value.Y*b.Height-y)>1)throw new Exception("IG bottom tabs");
+                    var home=IgTarget(b,"feed");
+                    if(!home.HasValue||Math.Abs(home.Value.X-.1f)>.001||IgTarget(b,"feeding").HasValue)throw new Exception("Feed navigation");
+                    using(var g=Graphics.FromImage(b)){
+                        g.Clear(Color.Black);
+                        for(int i=0;i<5;i++){
+                            int x=(int)(b.Width*(.1+.2*i));
+                            g.FillEllipse(Brushes.White,x-r,y-r,2*r,2*r);
+                            if(i!=0)g.FillEllipse(Brushes.Black,x-r+4,y-r+4,2*r-8,2*r-8);
+                        }
+                    }
+                    if(!IgTarget(b,"feeding").HasValue||IgTarget(b,"watching").HasValue||!IgTarget(b,"feed").Value.IsEmpty)throw new Exception("Home verification");
                 }
             }
         }
