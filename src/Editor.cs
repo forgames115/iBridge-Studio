@@ -209,7 +209,7 @@ partial class MultiBridge {
                     var action=new W.ComboBox{ItemsSource=commands,SelectedIndex=kind,VerticalAlignment=VerticalAlignment.Center};
                     action.SelectionChanged+=(s,e)=>{
                         if(action.SelectedIndex<0||commands[action.SelectedIndex]==step.Op)return;
-                        step.Op=commands[action.SelectedIndex];step.Movie=action.SelectedIndex==9?new Chain.MovieOptions():null;step.Target=step.Op==commands[1]?(container.SelectedItem as string??""):"";step.Seconds=step.Op==commands[3]?5:0;step.PublishReel=false;step.ReelCaptionFile="";step.PreviewRandomEmoji=false;step.PreviewEmojiList=Chain.DefaultEmojiList;step.StoryLinkFile="";
+                        step.Op=commands[action.SelectedIndex];step.Movie=action.SelectedIndex==9?new Chain.MovieOptions():null;step.Target=step.Op==commands[1]?(container.SelectedItem as string??""):"";step.Seconds=step.Op==commands[3]?5:0;step.PublishReel=false;step.ReelCaptionFile="";step.PreviewRandomEmoji=false;step.PreviewEmojiList=Chain.DefaultEmojiList;step.StoryLinkFile="";step.BioFile="";step.BioUser="";
                         Mark();PaintSteps();
                     };At(g,action,0,1);
                     var up=Icon("\uE74A","Posunúť hore",()=>Move(i,i-1));up.IsEnabled=i>0;
@@ -311,6 +311,17 @@ partial class MultiBridge {
                         guide.TextWrapping=TextWrapping.Wrap;options.Children.Add(guide);
                         int rr=g.RowDefinitions.Count;g.RowDefinitions.Add(new W.RowDefinition{Height=GridLength.Auto});
                         At(g,options,rr,1);Grid.SetColumnSpan(options,2);
+                    }
+                    if(kind==15){
+                        var options=new StackPanel{Margin=new Thickness(0,5,0,5)};
+                        var user=Field(31);user.Text=step.BioUser??"";user.TextChanged+=(a,b)=>{step.BioUser=user.Text;Mark();};
+                        options.Children.Add(T("Ocakavany Instagram username",12,muted));options.Children.Add(user);
+                        var file=Field(1024);file.Text=step.BioFile??"";file.TextChanged+=(a,b)=>{step.BioFile=file.Text;Mark();};
+                        options.Children.Add(T("Bio z TXT (jeden riadok = jedno bio, max. 150 znakov)",12,muted));
+                        var pick=Button("Vybrat TXT",()=>{var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Text (*.txt)|*.txt",CheckFileExists=true};if(dlg.ShowDialog(View)==true)file.Text=dlg.FileName;});
+                        var row=GridOf("Auto","*,Auto");At(row,file);At(row,pick,0,1);options.Children.Add(row);
+                        var info=T("Spusti postup rucne. Aplikacia overi ucet a text pred ulozenim; pri chybe neuklada ani neopakuje.",11,muted);info.TextWrapping=TextWrapping.Wrap;options.Children.Add(info);
+                        int rr=g.RowDefinitions.Count;g.RowDefinitions.Add(new W.RowDefinition{Height=GridLength.Auto});At(g,options,rr,1);Grid.SetColumnSpan(options,2);
                     }
                     if(kind!=11&&Chain.IsManualReview(step)){
                         var hint=T("Otvorí kartu a pozastaví postup. Posun riadiš myšou alebo tlačidlami. Bez automatických interakcií.",11,muted);
