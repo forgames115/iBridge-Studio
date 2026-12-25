@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.IO;
@@ -245,7 +245,7 @@ partial class MultiBridge {
                     }catch(Exception e){FinishPost(e);throw;}
                     return;
                 }
-                await NavigateInstagram(action,null,true);
+                await NavigateInstagram(action,null,true);if(action==1)await RecordOpenedIgProfile();
             });
         }
         readonly Random postPace=new Random(Guid.NewGuid().GetHashCode());

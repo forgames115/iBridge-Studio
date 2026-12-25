@@ -197,6 +197,34 @@ partial class MultiBridge {
                 if(err!=null)throw err;if(!captured)throw new Exception("Audit UI not captured");
             }
             Console.WriteLine("PASS stock counts, history, preflight and audit windows");
+            {
+                using(var bitmap=new System.Drawing.Bitmap(1172,2536))
+                using(var g=System.Drawing.Graphics.FromImage(bitmap))
+                using(var font=new System.Drawing.Font("Segoe UI",39,System.Drawing.FontStyle.Regular,System.Drawing.GraphicsUnit.Pixel)){
+                    g.Clear(System.Drawing.Color.FromArgb(11,17,18));
+                    g.DrawString("demo.profile",font,System.Drawing.Brushes.White,330,145);
+                    g.DrawString("Edit profile",font,System.Drawing.Brushes.White,50,450);
+                    g.DrawString("Professional dashboard",font,System.Drawing.Brushes.White,50,550);
+                    g.DrawString("1,250 views in the last 30 days",font,System.Drawing.Brushes.White,50,615);
+                    var read=Chain.ReadIgProfile(bitmap);
+                    if(read.Username!="demo.profile"||read.Metric!="Views"||read.Value!=1250)throw new Exception("IG profile OCR: "+read.Username+" "+read.Metric+" "+read.Value);
+                    Console.WriteLine("PASS IG Profile OCR (synthetic screen)");
+                }
+                var demo=new System.Collections.Generic.List<IgDashAccount>();var day=new DateTime(2026,12,24,10,0,0);
+                UpsertIgDash(demo,"demo.profile","Mock iPhone",new IgProfileReading{Metric="Views",Value=1000},day);
+                UpsertIgDash(demo,"demo.profile","Mock iPhone",new IgProfileReading{Metric="Views",Value=1250},day.AddDays(1));
+                lock(IgDashLock)WriteSourceJson(IgDashPath,demo.ToArray());
+                bool captured=false;Exception err=null;
+                var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};
+                timer.Tick+=(sender,args)=>{
+                    timer.Stop();var dialog=OwnedWindows.Cast<Window>().FirstOrDefault(w=>w.IsVisible&&w.Title.Contains("IG Dashboard"));
+                    try{if(dialog==null)throw new Exception("IG Dashboard window missing");ScheduleCapture(dialog,"ig-dashboard-test.png");captured=true;}
+                    catch(Exception ex){err=ex;}finally{if(dialog!=null)dialog.Close();}
+                };
+                timer.Start();try{OpenIgDashboard();}finally{timer.Stop();}
+                if(err!=null)throw err;if(!captured)throw new Exception("IG Dashboard not captured");
+                Console.WriteLine("PASS IG Dashboard window and storage");
+            }
             // Group variants use only their own approved publication steps and
             // share the explicitly selected container. Group test is offline.
             var pa=mixedChain.MakePlan("Container 8",false);pa.Name="Ita Goth A";

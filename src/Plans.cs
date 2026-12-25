@@ -325,7 +325,7 @@ partial class MultiBridge {
         if(!review.Steps.All(s=>IsManualReview(s))||IsManualReview(posts.Steps[0]))return false;
         ReelPostTests();StoryDraftTests();
         if(commands[10]!="Post reel"||commands[11]!="Post story"||!Phone.ClipboardTests())return false;
-        DoubleTapTimer.Tests();ScheduledMediaTests();SourceRulesTests();AuditTests();PublishingGroupTests();ContainerStoryTests();
+        DoubleTapTimer.Tests();ScheduledMediaTests();SourceRulesTests();AuditTests();PublishingGroupTests();ContainerStoryTests();IgDashboardTests();
         TestMovieOptions();if(!RecoveryTests()||!ScheduleTests()||!CalendarTest())return false;
         var probe=new Plan{Name="Popidu",Steps=new List<Step>{new Step{Op=commands[8],AfterSeconds=5},new Step{Op=commands[4]}}};
         var clone=CopyPlan(probe);Validate(clone);

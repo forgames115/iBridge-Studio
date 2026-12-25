@@ -1,5 +1,8 @@
-# iBridge Studio 6.22 pre Windows
+# iBridge Studio 6.23 pre Windows
 
+
+## Novinky 6.23
+- IG Dashboard: ciselne udaje a username z vlastneho profilu pri rucnom tlacidle Profil; ulozenie lokalnej historie, percenta za 1/7/30 dni, odkazy na profil v prehliadaci. Chybajuce a neoverene udaje sa nezapisuju; rucny zapis je dostupny.
 
 ## Novinky 6.22
 
@@ -19,7 +22,7 @@ Aktuálnu zostavu vytvorí src/iBridge-Desktop.cmd alebo src/build.ps1. GitHub A
 
 ## Zostavenie a Advanced Touch
 
-Pre verziu 6.22 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
+Pre verziu 6.23 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
 
 V Nastaveniach otvor Advanced Touch a zapni Náhodnú vizuálnu odozvu. Od a Do nastavujú veľkosť odchýlky v percentách (0 až 30). Každý dotyk má vlastnú veľkosť krúžku, intenzitu výplne a dobu doznievania. Pri vypnutí zostane pevný vzhľad. Pre zobrazenie zapni krúžok dotyku. Tieto vizuálne efekty nemenia vstup do iPhonu.
 
