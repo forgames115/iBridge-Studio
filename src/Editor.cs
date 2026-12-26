@@ -209,7 +209,7 @@ partial class MultiBridge {
                     var action=new W.ComboBox{ItemsSource=commands,SelectedIndex=kind,VerticalAlignment=VerticalAlignment.Center};
                     action.SelectionChanged+=(s,e)=>{
                         if(action.SelectedIndex<0||commands[action.SelectedIndex]==step.Op)return;
-                        step.Op=commands[action.SelectedIndex];step.Movie=action.SelectedIndex==9?new Chain.MovieOptions():null;step.Target=step.Op==commands[1]?(container.SelectedItem as string??""):"";step.Seconds=step.Op==commands[3]?5:0;step.PublishReel=false;step.ReelCaptionFile="";step.PreviewRandomEmoji=false;step.PreviewEmojiList=Chain.DefaultEmojiList;step.StoryLinkFile="";step.BioFile="";step.BioUser="";
+                        step.Op=commands[action.SelectedIndex];step.Movie=action.SelectedIndex==9?new Chain.MovieOptions():null;step.Target=step.Op==commands[1]?(container.SelectedItem as string??""):"";step.Seconds=step.Op==commands[3]?5:0;step.PublishReel=false;step.ReelCaptionFile="";step.PreviewRandomEmoji=false;step.PreviewEmojiList=Chain.DefaultEmojiList;step.StoryLinkFile="";step.BioFile="";step.BioUser="";step.ProfileText="";
                         Mark();PaintSteps();
                     };At(g,action,0,1);
                     var up=Icon("\uE74A","Posunúť hore",()=>Move(i,i-1));up.IsEnabled=i>0;
@@ -312,14 +312,19 @@ partial class MultiBridge {
                         int rr=g.RowDefinitions.Count;g.RowDefinitions.Add(new W.RowDefinition{Height=GridLength.Auto});
                         At(g,options,rr,1);Grid.SetColumnSpan(options,2);
                     }
-                    if(kind==15){
+                    if(kind==15||kind==16){
                         var options=new StackPanel{Margin=new Thickness(0,5,0,5)};
                         var user=Field(31);user.Text=step.BioUser??"";user.TextChanged+=(a,b)=>{step.BioUser=user.Text;Mark();};
                         options.Children.Add(T("Ocakavany Instagram username",12,muted));options.Children.Add(user);
-                        var file=Field(1024);file.Text=step.BioFile??"";file.TextChanged+=(a,b)=>{step.BioFile=file.Text;Mark();};
-                        options.Children.Add(T("Bio z TXT (jeden riadok = jedno bio, max. 150 znakov)",12,muted));
-                        var pick=Button("Vybrat TXT",()=>{var dlg=new Microsoft.Win32.OpenFileDialog{Filter="Text (*.txt)|*.txt",CheckFileExists=true};if(dlg.ShowDialog(View)==true)file.Text=dlg.FileName;});
-                        var row=GridOf("Auto","*,Auto");At(row,file);At(row,pick,0,1);options.Children.Add(row);
+                        int limit=kind==16?30:150;
+                        var input=Field(limit);input.Text=step.ProfileText??"";input.MinHeight=kind==16?32:55;input.TextWrapping=TextWrapping.Wrap;
+                        var profileCount=T(input.Text.Length+" / "+limit+" znakov",11,muted);
+                        options.Children.Add(T(kind==16?"Nove zobrazovane meno":"Nove bio (text pre tento postup)",12,muted));
+                        options.Children.Add(input);options.Children.Add(profileCount);
+                        input.TextChanged+=(a,b)=>{step.ProfileText=input.Text;profileCount.Text=input.Text.Length+" / "+limit+" znakov";Mark();};
+                        if(!String.IsNullOrWhiteSpace(step.BioFile)){
+                            var legacy=T("Povodny TXT sa pouzije iba ak je nove pole prazdne.",11,muted);legacy.TextWrapping=TextWrapping.Wrap;options.Children.Add(legacy);options.Children.Add(Button("Odstranit povodny TXT",()=>{step.BioFile="";legacy.Text="TXT odstraneny. Pouzije sa textove pole.";Mark();}));
+                        }
                         var info=T("Spusti postup rucne. Aplikacia overi ucet a text pred ulozenim; pri chybe neuklada ani neopakuje.",11,muted);info.TextWrapping=TextWrapping.Wrap;options.Children.Add(info);
                         int rr=g.RowDefinitions.Count;g.RowDefinitions.Add(new W.RowDefinition{Height=GridLength.Auto});At(g,options,rr,1);Grid.SetColumnSpan(options,2);
                     }
@@ -537,6 +542,26 @@ partial class MultiBridge {
                     if(review.Steps.Count!=2||!review.Steps.All(s=>Chain.IsManualReview(s)))throw new Exception("Manual review persistence");
                     try{chain.ScheduleFor(review.Id,DateTime.Now.AddHours(1),0,false,true,false);throw new Exception("Unattended manual review accepted");}
                     catch(IOException){}
+                    chain.DeleteLibrary(a);Load(New(),false);
+                    choice.SelectedItem="Change Bio";Add();
+                    choice.SelectedItem="Change Name";Add();
+                    for(int j=0;j<2;j++){
+                        var card=(W.Grid)((Border)steps.Children[j]).Child;
+                        var options=card.Children.OfType<StackPanel>().Single(x=>x.Children.OfType<W.TextBox>().Count()==2);
+                        var profileInputs=options.Children.OfType<W.TextBox>().ToArray();
+                        profileInputs[0].Text="demo.profile";profileInputs[1].Text=j==0?"Bio for this plan":"Anna Novak";
+                    }
+                    name.Text=a;Store(false);
+                    var profilePlan=chain.NamedPlan(a);
+                    if(profilePlan.Steps.Count!=2||profilePlan.Steps[0].ProfileText!="Bio for this plan"||profilePlan.Steps[1].ProfileText!="Anna Novak"||profilePlan.Steps[1].BioUser!="demo.profile")
+                        throw new Exception("Profile direct text persistence");
+                    try{chain.ScheduleFor(profilePlan.Id,DateTime.Now.AddHours(1),0,false,true,false);throw new Exception("Unattended profile change accepted");}catch(IOException){}
+                    ((FrameworkElement)steps.Children[1]).BringIntoView();View.UpdateLayout();
+                    var profileImage=new RenderTargetBitmap((int)View.ActualWidth,(int)View.ActualHeight,96,96,PixelFormats.Pbgra32);
+                    profileImage.Render(View);
+                    var profilePng=new PngBitmapEncoder();profilePng.Frames.Add(BitmapFrame.Create(profileImage));
+                    using(var output=File.Create("profile-text-test.png"))profilePng.Save(output);
+                    Console.WriteLine("PASS Change Bio and Name direct text editor and plan storage");
                     chain.DeleteLibrary(a);Load(New(),false);
                     choice.SelectedIndex=9;Add();
                     var group=((W.Grid)((Border)steps.Children[0]).Child).Children.OfType<W.Grid>().Single();

@@ -104,7 +104,7 @@ partial class MultiBridge {
             if(old==null)throw new IOException("Postup už neexistuje.");
             var p=CopyPlan(old);
             if(arm){
-                Validate(p);ValidateStorySources(p);CheckMovieDevice(p);if(p.Steps.Any(s=>s.Op==commands[15]))throw new IOException("Change Bio: spusti postup rucne.");
+                Validate(p);ValidateStorySources(p);CheckMovieDevice(p);if(p.Steps.Any(s=>s.Op==commands[15]||s.Op==commands[16]))throw new IOException("Change Bio / Name: spusti postup rucne.");
                 if(p.Steps.Any(s=>IsManualReview(s)&&s.Op!=commands[11]))throw new IOException("Ručné prezeranie feedu/Reels vyžaduje prítomnosť používateľa. Tento postup spusti ručne.");
                 if(first<=DateTime.Now)throw new IOException("Vyber budúci dátum a čas.");
                 if(first.Year>9997)throw new IOException("Vyber skorší rok.");

@@ -1,5 +1,9 @@
-# iBridge Studio 6.24 pre Windows
+# iBridge Studio 6.25 pre Windows
 
+
+## Novinky 6.25
+
+- Change Name a Change Bio: pri kazdom rucne spustenom kroku uloz vlastny text priamo do pola (meno 30 a bio 150 znakov). Stare TXT nastavenia zostavaju ako zaloha pri prazdnom poli. Samostatne tlacidlo a rucne spusteny krok s ocakavanym username. Username sa nemeni; automaticke ulozenie iba pri overenom editore a texte. Pri neoverenej obrazovke alebo obmedzeni sa zastavi.
 
 ## Novinky 6.24
 
@@ -26,7 +30,7 @@ Aktuálnu zostavu vytvorí src/iBridge-Desktop.cmd alebo src/build.ps1. GitHub A
 
 ## Zostavenie a Advanced Touch
 
-Pre verziu 6.24 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
+Pre verziu 6.25 spusti v priečinku src súbor iBridge-Desktop.cmd. Zostaví aplikáciu, spustí vstavanú kontrolu a po jej úspechu vytvorí EXE na ploche. Pôvodný iBridgeStudio5.exe v koreni patrí k verzii 5.9.
 
 V Nastaveniach otvor Advanced Touch a zapni Náhodnú vizuálnu odozvu. Od a Do nastavujú veľkosť odchýlky v percentách (0 až 30). Každý dotyk má vlastnú veľkosť krúžku, intenzitu výplne a dobu doznievania. Pri vypnutí zostane pevný vzhľad. Pre zobrazenie zapni krúžok dotyku. Tieto vizuálne efekty nemenia vstup do iPhonu.
 

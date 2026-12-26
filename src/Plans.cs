@@ -20,7 +20,7 @@ partial class MultiBridge {
         public string ReelCaptionFile="";
         public bool PreviewRandomEmoji;
         public string PreviewEmojiList=DefaultEmojiList;
-        public string StoryLinkFile=""; public string BioFile="",BioUser="";
+        public string StoryLinkFile=""; public string BioFile="",BioUser="",ProfileText="";
         internal Step CloneStep(){var clone=(Step)MemberwiseClone();if(Movie!=null)clone.Movie=Movie.Copy();return clone;}
         public override string ToString(){return (Movie!=null&&Op==commands[9]?Op+"   "+Movie.Minutes+" min":Op=="Kontajner"?Op+"   ·   "+Target:Op=="Čakať"?Op+"   "+Seconds+" s":Op)+(MaxAfterSeconds>0?"  ·  +"+(MaxAfterSeconds==AfterSeconds?AfterSeconds.ToString():AfterSeconds+"–"+MaxAfterSeconds)+" s":"");}
     }
@@ -62,7 +62,7 @@ partial class MultiBridge {
         public ScheduleSlot[] ScheduleSlots=new ScheduleSlot[0];
         public override string ToString(){return (Armed?new DateTime(Due).ToString("dd.MM HH:mm")+"   ":"")+Name;}
     }
-    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels","Post reel","Post story","Prezerať feed ručne","Prezerať Reels ručne","Otvori\u0165 profil IG","Change Bio"};
+    static string[] commands={"Otvoriť Doritos","Kontajner","Otvoriť Instagram","Čakať","Domov","Ručná pauza","Letový režim · 10 s","Otvoriť Reels","Kliknúť na Popidu","Sledovanie Reels","Post reel","Post story","Prezerať feed ručne","Prezerať Reels ručne","Otvori\u0165 profil IG","Change Bio","Change Name"};
     internal static bool IsManualReview(Step s){return s!=null&&(s.Op==commands[12]||s.Op==commands[13]||s.Op==commands[11]&&!String.IsNullOrWhiteSpace(s.StoryLinkFile));}
     bool manual,executing,loading,fault;
     Label progress;
@@ -166,7 +166,7 @@ partial class MultiBridge {
             movie.Movie.Validate();
         }
         foreach(var post in p.Steps.Where(x=>x!=null&&x.Op==commands[10]&&x.PublishReel))ReadReelCaptions(CaptionSource(p.Name,post));
-        foreach(var bio in p.Steps.Where(x=>x!=null&&x.Op==commands[15])){if(CleanIgName(bio.BioUser)==null)throw new IOException("Change Bio: zadaj ocakavany username.");ReadBioTexts(bio.BioFile);}
+        foreach(var bio in p.Steps.Where(x=>x!=null&&(x.Op==commands[15]||x.Op==commands[16])))ValidateProfileStep(bio);
         foreach(var s in p.Steps)if(s==null||s.Condition<0||s.Condition>=Conditions.Length||!ValidAfter(s)||!commands.Contains(s.Op)||s.Op==commands[1]&&String.IsNullOrWhiteSpace(s.Target)||s.Op==commands[3]&&(s.Seconds<1||s.Seconds>3600))throw new IOException("Neplatný krok.");
     }
     Plan Draft(){
@@ -176,7 +176,7 @@ partial class MultiBridge {
     void Save(bool arm){
         var draft=Draft();var selected=saved.SelectedItem as Plan;
         if(plans.Any(x=>x!=selected&&String.Equals(x.Name,draft.Name,StringComparison.OrdinalIgnoreCase)))throw new IOException("Názov už existuje. Vyber uložený postup alebo ho premenuj.");
-        if(arm&&draft.Steps.Any(s=>s.Op==commands[15]))throw new IOException("Change Bio: spusti postup rucne.");
+        if(arm&&draft.Steps.Any(s=>s.Op==commands[15]||s.Op==commands[16]))throw new IOException("Change Bio / Name: spusti postup rucne.");
         if(arm&&draft.Due<=DateTime.Now.Ticks)throw new IOException("Vyber budúci dátum a čas.");
         if(!arm&&selected!=null&&selected.Armed)throw new IOException("Použi Naplánovať alebo najprv Zrušiť čas.");
         draft.Armed=arm;CommitPlan(draft,selected);
@@ -288,7 +288,7 @@ partial class MultiBridge {
                     case 4:await ReturnHome();break;
                     case 13:await ReviewInstagramManually(true);break;
                     case 14:await NavigateInstagram(1);break;
-                    case 15:if(!dryRun)await UpdateBio(PickBio(s.BioFile),s.BioUser);else Note("Test: Change Bio preskocene.");break;
+                    case 15:case 16:if(!dryRun)await UpdateBio(ProfileStepText(s),s.BioUser,s.Op==commands[16]);else Note("Test: zmena profilu preskocena.");break;
                     case 12:await ReviewInstagramManually(false);break;
                     case 11:await PrepareStory(ActiveStoryLink(s));break;
                     case 10:{
